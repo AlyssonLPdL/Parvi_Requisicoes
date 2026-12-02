@@ -1,6 +1,6 @@
 'use strict';
 
-const MSG_BASE = 'Boa noite! Poderia me dizer se os veículos abaixo estão rodando ou se estão retidos, por favor? Preciso dessa informação para hoje ainda, se possível, mas estarei disponivel até às 06:00 de amanha. Pode copiar essa mensagem e responder nos locais indicados. Obrigado!';
+const MSG_BASE = 'Boa noite! Preciso saber, por gentileza, se os veículos abaixo estão rodando ou retidos. Se possível, preciso dessa informação ainda hoje — se não der, fico disponível até às 06:00 de amanhã. Cada veículo está com o GPS inoperante. Basta copiar esta mensagem e responder ao lado de cada um.';
 
 function nomeEquipamento(tipo) {
   if (tipo === 'gps') return 'GPS inoperante';
@@ -30,9 +30,10 @@ function textoCopy(grupo, tipo) {
   let t = MSG_BASE + '\n\n';
   t += '🔧 ' + nomeEquipamento(tipo) + '\n\n';
   for (const v of grupo.veiculos) {
-    t += 'Veículo ' + v.veiculo + '  —  inoperante há ' + v.tempoFormatado + '. Resposta: ' + '\n';
+    t += '• ' + v.veiculo + '\n';
+    t += v.tempoFormatado + '. Situação:\n\n';
   }
-  return t.replace(/\n$/, '');
+  return t.replace(/\n+$/, '');
 }
 
 function renderCopys(container, resultados, tipo) {
