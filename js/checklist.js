@@ -133,6 +133,32 @@ function removerDoChecklist(index) {
   renderChecklist();
 }
 
+// Salvar apenas um insumo específico
+function salvarInsumoIndividual(tipo) {
+  const agora = Date.now();
+  let key = '';
+  let texto = '';
+
+  if (tipo === 'alocacao') {
+    key = LS_KEY_ALOC;
+    texto = document.getElementById('txt-alocacao').value;
+  } else if (tipo === 'retidos') {
+    key = LS_KEY_RET;
+    texto = document.getElementById('txt-retidos').value;
+  } else if (tipo === 'motoristas') {
+    key = LS_KEY_MOT;
+    texto = document.getElementById('txt-motoristas').value;
+  } else if (tipo === 'vendidos') {
+    key = LS_KEY_VEND;
+    texto = document.getElementById('txt-vendidos').value;
+  }
+
+  if (key) {
+    localStorage.setItem(key, JSON.stringify({ texto: texto, ts: agora }));
+    renderInsumos(); // Atualiza os avisos de validade na tela
+  }
+}
+
 // Abre o modal preenchido
 function abrirModal(item) {
   const tipoStr = item.tipo.toUpperCase(); 
