@@ -35,6 +35,10 @@
           <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="15" height="12" rx="2"/><path d="M22 8l-5 4 5 4V8z"/></svg>
           <span>DVR</span>
         </button>
+        <button class="tab" data-tab="checklist" role="tab">
+          <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          <span>Checklist</span>
+        </button>
         
         <button class="tab" data-tab="ocr" role="tab">
           <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></svg>
@@ -240,6 +244,60 @@
           <div id="resultado-busca" class="resultado"></div>
         </div>
       </section>
+
+            <!-- CHECKLIST -->
+      <section id="painel-checklist" class="painel" hidden>
+        <div class="page-header">
+          <div class="page-header-text">
+            <h1>Checklist de Abertura</h1>
+            <p>Selecione os veículos para gerar o texto de abertura de chamado</p>
+          </div>
+          <button class="btn" onclick="limparChecklist()">Limpar Lista</button>
+        </div>
+        <div class="workspace">
+          <div class="input-card">
+            <div id="checklist-lista" class="checklist-lista">
+              <!-- Os itens vão aparecer aqui via JS -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+            <!-- MODAL CHECKLIST -->
+      <div id="modal-checklist" class="modal-overlay hidden">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h2>Dados do Chamado</h2>
+            <button class="btn-fechar" onclick="fecharModal()">×</button>
+          </div>
+          
+          <div class="modal-body">
+            <div class="modal-campo">
+              <div class="modal-campo-head">
+                <label>Assunto:</label>
+                <button class="btn btn-pequeno" onclick="copiarTexto('modal-assunto', event)">Copiar</button>
+              </div>
+              <input type="text" id="modal-assunto" readonly>
+            </div>
+
+            <div class="modal-campo">
+              <div class="modal-campo-head">
+                <label>Número de ordem:</label>
+                <button class="btn btn-pequeno" onclick="copiarTexto('modal-ordem', event)">Copiar</button>
+              </div>
+              <input type="text" id="modal-ordem" readonly>
+            </div>
+
+            <div class="modal-campo">
+              <div class="modal-campo-head">
+                <label>Mensagem:</label>
+                <button class="btn btn-pequeno" onclick="copiarTexto('modal-mensagem', event)">Copiar</button>
+              </div>
+              <textarea id="modal-mensagem" rows="3" readonly></textarea>
+            </div>
+          </div>
+        </div>
+      </div>
 
     </main>
   </div>
