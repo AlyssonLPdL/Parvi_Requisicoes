@@ -819,11 +819,90 @@ table.tabela tr.linha-removida td.motivo {
   border-color: var(--primary-hover);
 }
 
-/* Ajustar grid de insumos para 3 colunas em telas grandes */
-@media (min-width: 1000px) {
-  #painel-insumos .input-grid { 
-    grid-template-columns: repeat(3, 1fr); 
-  }
+/* ============================================
+   INSUMOS E CARDS
+   ============================================ */
+.insumos-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+@media (max-width: 1000px) {
+  .insumos-grid { grid-template-columns: 1fr; }
+}
+
+.insumo-card {
+  padding: 0; /* Remove o padding padrão para o header ficar colado */
+  overflow: hidden;
+}
+
+.insumo-header {
+  background: var(--surface-alt);
+  padding: 16px 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--border);
+}
+
+.insumo-header .input-head {
+  margin: 0;
+}
+
+.insumo-header .step {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.insumo-header .input-titles h2 {
+  font-size: 14px;
+  margin-bottom: 0;
+}
+
+.insumo-header .input-titles p {
+  font-size: 11.5px;
+}
+
+.btn-salvar-individual {
+  background: var(--success-soft);
+  color: var(--success);
+  border-color: #6ee7b7;
+  padding: 6px 14px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.btn-salvar-individual:hover {
+  background: var(--success);
+  color: #fff;
+  border-color: var(--success);
+}
+
+.insumo-card textarea {
+  border: none;
+  border-radius: 0;
+  min-height: 200px;
+  background: #fff;
+}
+
+.insumo-card textarea:focus {
+  box-shadow: inset 0 0 0 2px var(--primary);
+}
+
+/* Checklist - Botão Desmobilizar */
+.btn-desmob {
+  border-color: #fcd34d;
+  color: #b45309;
+  background: #fef3c7;
+}
+
+.btn-desmob:hover {
+  background: #f59e0b;
+  color: #fff;
+  border-color: #f59e0b;
 }
 
 /* ============================================
