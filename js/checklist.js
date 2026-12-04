@@ -23,7 +23,8 @@ function adicionarAoChecklist(veiculosAprovados, tipo) {
         filial: v.filial,
         tipo: tipo, 
         tempo: v.tempoFormatado,
-        horas: v.horas || 0 // NOVO: Salva o número exato para ordenar
+        horas: v.horas || 0,
+        checked: false // NOVO: Salva se está marcado ou não
       });
       adicionou = true;
     }
@@ -49,22 +50,19 @@ function renderChecklist() {
 
   // Agrupa por filial
   const grupos = {};
-  lista.forEach(item => {
+  lista.forEach((item, index) => {
     if (!grupos[item.filial]) grupos[item.filial] = [];
-    grupos[item.filial].push(item);
+    grupos[item.filial].push({ ...item, originalIndex: index });
   });
 
-  // Pega as filiais em ordem alfabética
   const filiais = Object.keys(grupos).sort();
 
   filiais.forEach(filial => {
-    // Título da Filial
     const header = document.createElement('h3');
     header.className = 'checklist-filial-header';
     header.textContent = `Filial ${filial}`;
     container.appendChild(header);
 
-    // Ordena os itens da filial pelo maior tempo (horas decrescente)
     const itens = grupos[filial].sort((a, b) => (a.horas || 0) - (b.horas || 0));
 
     itens.forEach(item => {
@@ -73,8 +71,15 @@ function renderChecklist() {
 
       const cb = document.createElement('input');
       cb.type = 'checkbox';
-      // O checkbox agora só marca visualmente
+      cb.checked = item.checked || false;
       
+      // Salva o estado do checkbox
+      cb.onchange = (e) => {
+        const list = getChecklist();
+        list[item.originalIndex].checked = e.target.checked;
+        salvarChecklistDB(list);
+      };
+
       const info = document.createElement('div');
       info.className = 'checklist-item-info';
 
@@ -94,25 +99,43 @@ function renderChecklist() {
       info.appendChild(veic);
       info.appendChild(tempo);
 
-      // NOVO: Botão de Abrir Chamado à direita
+      // Container dos botões à direita
+      const acoes = document.createElement('div');
+      acoes.className = 'checklist-acoes';
+
+      const btnRemover = document.createElement('button');
+      btnRemover.className = 'btn btn-perigo btn-pequeno';
+      btnRemover.textContent = 'Remover';
+      btnRemover.onclick = () => removerDoChecklist(item.originalIndex);
+
       const btn = document.createElement('button');
       btn.className = 'btn btn-primario btn-pequeno';
-      btn.style.marginLeft = 'auto'; // Empurra pro canto direito
       btn.textContent = 'Gerar Texto';
       btn.onclick = () => abrirModal(item);
 
+      acoes.appendChild(btnRemover);
+      acoes.appendChild(btn);
+
       div.appendChild(cb);
       div.appendChild(info);
-      div.appendChild(btn);
+      div.appendChild(acoes);
       
       container.appendChild(div);
     });
   });
 }
 
+// Remove item específico
+function removerDoChecklist(index) {
+  const lista = getChecklist();
+  lista.splice(index, 1);
+  salvarChecklistDB(lista);
+  renderChecklist();
+}
+
 // Abre o modal preenchido
 function abrirModal(item) {
-  const tipoStr = item.tipo.toUpperCase(); // GPS ou DVR
+  const tipoStr = item.tipo.toUpperCase(); 
   
   const assunto = `${tipoStr} INOPERANTE - ${item.veiculo} - ${item.filial}`;
   const numOrdem = item.veiculo;
@@ -129,7 +152,6 @@ function fecharModal() {
   document.getElementById('modal-checklist').classList.add('hidden');
 }
 
-// Limpar a lista inteira
 function limparChecklist() {
   if (confirm('Tem certeza que deseja limpar toda a lista de abertura?')) {
     salvarChecklistDB([]);
