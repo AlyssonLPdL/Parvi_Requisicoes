@@ -992,3 +992,23 @@ table.tabela tr.linha-removida td.motivo {
   outline: none;
   border-color: var(--primary);
 }
+
+/* Container dos botões da direita no checklist */
+.checklist-acoes {
+  display: flex;
+  gap: 8px;
+  margin-left: auto; 
+}
+
+/* Botão de perigo (vermelho) para o Remover */
+.btn-perigo {
+  border-color: #fca5a5;
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.btn-perigo:hover {
+  background: var(--danger);
+  color: #fff;
+  border-color: var(--danger);
+}
