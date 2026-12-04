@@ -65,7 +65,7 @@ function renderChecklist() {
     container.appendChild(header);
 
     // Ordena os itens da filial pelo maior tempo (horas decrescente)
-    const itens = grupos[filial].sort((a, b) => (b.horas || 0) - (a.horas || 0));
+    const itens = grupos[filial].sort((a, b) => (a.horas || 0) - (b.horas || 0));
 
     itens.forEach(item => {
       const div = document.createElement('div');
