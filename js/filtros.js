@@ -94,7 +94,7 @@ function processarDVR(veic, ctx) {
 
   // 2. Vendidos / Desmobilizados (NOVO)
   if (estaVendido(ctx.vendidos, veic.veiculo)) {
-    return { ...base, horas, aprovado: false, etapa: 'vendido', motivo: 'Vendido / Desmobilizado' };
+    return { ...base, horas, aprovado: false, etapa: 'vendido', motivo: 'Desmobilizado' };
   }
 
   // 3. Alocação
