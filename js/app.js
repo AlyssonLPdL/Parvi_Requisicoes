@@ -9,6 +9,7 @@ function ativarAba(nome) {
     p.hidden = (p.id !== 'painel-' + nome);
   });
   if (nome === 'insumos') renderInsumos();
+  if (nome === 'checklist') renderChecklist();
   if (nome === 'consultas') {
     const input = document.getElementById('input-busca');
     if(input) { input.value = ''; setTimeout(() => input.focus(), 100); }
@@ -88,7 +89,7 @@ function processar(tipo) {
 
   const alocacao = parseAlocacao(ins.alocacao.texto);
   const retidos  = parseRetidos(ins.retidos.texto);
-  const vendidos = parseRetidos(ins.vendidos.texto); // Reutiliza a mesma lógica de retidos (array de veículos)
+  const vendidos = parseRetidos(ins.vendidos.texto);
 
   if (!alocacao || alocacao.size === 0) {
     alert('Nenhum registro de alocação encontrado. Salve a alocação na aba Insumos.');
@@ -109,6 +110,12 @@ function processar(tipo) {
   const proc = tipo === 'gps' ? processarGPS : processarDVR;
 
   const resultados = veiculos.map(v => proc(v, ctx));
+
+  const aprovados = resultados.filter(r => r.aprovado);
+  if (aprovados.length > 0) {
+    adicionarAoChecklist(aprovados, tipo);
+  }
+
   const box = limparResultado(tipo);
   if (!box) return;
   
