@@ -1,6 +1,6 @@
 'use strict';
 
-// Pega a lista salva no navegador (para não perder se mudar de aba)
+// Pega a lista salva no navegador
 function getChecklist() {
   try {
     return JSON.parse(localStorage.getItem('gpsdvr_checklist_v1') || '[]');
@@ -17,13 +17,13 @@ function adicionarAoChecklist(veiculosAprovados, tipo) {
   let adicionou = false;
 
   for (const v of veiculosAprovados) {
-    // Se o veículo não estiver na lista, adiciona
     if (!listaAtual.some(item => item.veiculo === v.veiculo)) {
       listaAtual.push({
         veiculo: v.veiculo,
         filial: v.filial,
-        tipo: tipo, // 'gps' ou 'dvr'
-        tempo: v.tempoFormatado
+        tipo: tipo, 
+        tempo: v.tempoFormatado,
+        horas: v.horas || 0 // NOVO: Salva o número exato para ordenar
       });
       adicionou = true;
     }
@@ -34,7 +34,7 @@ function adicionarAoChecklist(veiculosAprovados, tipo) {
   }
 }
 
-// Renderiza a lista visual na tela
+// Renderiza a lista visual na tela separada por filial
 function renderChecklist() {
   const container = document.getElementById('checklist-lista');
   if (!container) return;
@@ -47,42 +47,66 @@ function renderChecklist() {
     return;
   }
 
-  lista.forEach((item, index) => {
-    const label = document.createElement('label');
-    label.className = 'checklist-item';
+  // Agrupa por filial
+  const grupos = {};
+  lista.forEach(item => {
+    if (!grupos[item.filial]) grupos[item.filial] = [];
+    grupos[item.filial].push(item);
+  });
 
-    const cb = document.createElement('input');
-    cb.type = 'checkbox';
-    cb.onchange = (e) => {
-      if (e.target.checked) {
-        abrirModal(item);
-        // Desmarca depois de abrir o modal para permitir clicar de novo se precisar
-        setTimeout(() => e.target.checked = false, 500); 
-      }
-    };
+  // Pega as filiais em ordem alfabética
+  const filiais = Object.keys(grupos).sort();
 
-    const info = document.createElement('div');
-    info.className = 'checklist-item-info';
+  filiais.forEach(filial => {
+    // Título da Filial
+    const header = document.createElement('h3');
+    header.className = 'checklist-filial-header';
+    header.textContent = `Filial ${filial}`;
+    container.appendChild(header);
 
-    const tag = document.createElement('span');
-    tag.className = 'checklist-tag tag-' + item.tipo;
-    tag.textContent = item.tipo;
+    // Ordena os itens da filial pelo maior tempo (horas decrescente)
+    const itens = grupos[filial].sort((a, b) => (b.horas || 0) - (a.horas || 0));
 
-    const veic = document.createElement('span');
-    veic.className = 'checklist-veiculo';
-    veic.textContent = `${item.veiculo} (${item.filial})`;
+    itens.forEach(item => {
+      const div = document.createElement('div');
+      div.className = 'checklist-item';
 
-    const tempo = document.createElement('span');
-    tempo.className = 'checklist-tempo';
-    tempo.textContent = `Inoperante há ${item.tempo}`;
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      // O checkbox agora só marca visualmente
+      
+      const info = document.createElement('div');
+      info.className = 'checklist-item-info';
 
-    info.appendChild(tag);
-    info.appendChild(veic);
-    info.appendChild(tempo);
+      const tag = document.createElement('span');
+      tag.className = 'checklist-tag tag-' + item.tipo;
+      tag.textContent = item.tipo;
 
-    label.appendChild(cb);
-    label.appendChild(info);
-    container.appendChild(label);
+      const veic = document.createElement('span');
+      veic.className = 'checklist-veiculo';
+      veic.textContent = item.veiculo;
+
+      const tempo = document.createElement('span');
+      tempo.className = 'checklist-tempo';
+      tempo.textContent = `Inoperante há ${item.tempo}`;
+
+      info.appendChild(tag);
+      info.appendChild(veic);
+      info.appendChild(tempo);
+
+      // NOVO: Botão de Abrir Chamado à direita
+      const btn = document.createElement('button');
+      btn.className = 'btn btn-primario btn-pequeno';
+      btn.style.marginLeft = 'auto'; // Empurra pro canto direito
+      btn.textContent = 'Gerar Texto';
+      btn.onclick = () => abrirModal(item);
+
+      div.appendChild(cb);
+      div.appendChild(info);
+      div.appendChild(btn);
+      
+      container.appendChild(div);
+    });
   });
 }
 
