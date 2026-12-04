@@ -821,3 +821,155 @@ table.tabela tr.linha-removida td.motivo {
     grid-template-columns: repeat(3, 1fr); 
   }
 }
+
+/* ============================================
+   CHECKLIST E MODAL
+   ============================================ */
+.checklist-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.checklist-item {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 18px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all var(--transition);
+}
+
+.checklist-item:hover {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.checklist-item input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  cursor: pointer;
+  accent-color: var(--primary);
+}
+
+.checklist-item-info {
+  flex: 1;
+  display: flex;
+  gap: 20px;
+  align-items: center;
+}
+
+.checklist-tag {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  text-transform: uppercase;
+}
+
+.tag-gps { background: #e0e7ff; color: #3730a3; }
+.tag-dvr { background: #fef08a; color: #854d0e; }
+
+.checklist-veiculo {
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--text);
+}
+
+.checklist-tempo {
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+/* MODAL */
+.modal-overlay {
+  position: fixed;
+  top: 0; left: 0; width: 100vw; height: 100vh;
+  background: rgba(15, 23, 42, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  backdrop-filter: blur(4px);
+}
+
+.modal-content {
+  background: var(--surface);
+  width: 100%;
+  max-width: 600px;
+  border-radius: var(--radius);
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+  overflow: hidden;
+  animation: modalIn 0.2s ease-out;
+}
+
+@keyframes modalIn {
+  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-alt);
+}
+
+.modal-header h2 { margin: 0; font-size: 18px; }
+
+.btn-fechar {
+  background: transparent;
+  border: none;
+  font-size: 24px;
+  color: var(--text-muted);
+  cursor: pointer;
+  line-height: 1;
+}
+
+.btn-fechar:hover { color: var(--danger); }
+
+.modal-body {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.modal-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.modal-campo-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+}
+
+.modal-campo label {
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.modal-campo input, .modal-campo textarea {
+  background: #f8fafc;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  padding: 10px 12px;
+  font-family: "SF Mono", Consolas, monospace;
+  font-size: 13px;
+  color: var(--text);
+  resize: none;
+}
+
+.modal-campo input:focus, .modal-campo textarea:focus {
+  outline: none;
+  border-color: var(--primary);
+}
