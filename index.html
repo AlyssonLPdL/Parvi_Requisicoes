@@ -194,38 +194,56 @@
         </div>
       </section>
 
-      <!-- INSUMOS -->
+            <!-- INSUMOS -->
       <section id="painel-insumos" class="painel" hidden>
-        <!-- Conteúdo de Insumos mantido igual -->
         <div class="page-header">
           <div class="page-header-text">
-            <h1>Insumos</h1>
-            <p>Base de dados para cruzamento — atualize a cada 7 dias</p>
+            <h1>Gestão de Insumos</h1>
+            <p>Bases de dados para cruzamento. Atualize individualmente conforme necessário.</p>
           </div>
+          <button id="btn-salvar-todos" class="btn btn-primario" onclick="salvarInsumos()">Salvar Tudo</button>
         </div>
-        <div id="alarme-insumos" class="alarme" hidden></div>
+        <div id="alarme-insumos" class="alarme hidden"></div>
+        
         <div class="workspace">
-          <div class="input-grid">
-            <div class="input-card">
-              <div class="input-head"><span class="step">A</span><div class="input-titles"><h2>Alocação</h2></div></div>
-              <textarea id="txt-alocacao" rows="12" spellcheck="false"></textarea>
+          <div class="insumos-grid">
+            
+            <!-- Card Alocação -->
+            <div class="input-card insumo-card">
+              <div class="insumo-header">
+                <div class="input-head"><span class="step">A</span><div class="input-titles"><h2>Alocação</h2><p>Nº ORDEM + LOCALIZADO</p></div></div>
+                <button class="btn btn-salvar-individual" onclick="salvarInsumoIndividual('alocacao')">Salvar</button>
+              </div>
+              <textarea id="txt-alocacao" rows="10" spellcheck="false" placeholder="Cole a planilha de alocação..."></textarea>
             </div>
-            <div class="input-card">
-              <div class="input-head"><span class="step">B</span><div class="input-titles"><h2>Retidos</h2></div></div>
-              <textarea id="txt-retidos" rows="12" spellcheck="false"></textarea>
+
+            <!-- Card Retidos -->
+            <div class="input-card insumo-card">
+              <div class="insumo-header">
+                <div class="input-head"><span class="step">B</span><div class="input-titles"><h2>Retidos</h2><p>Coluna única de veículos</p></div></div>
+                <button class="btn btn-salvar-individual" onclick="salvarInsumoIndividual('retidos')">Salvar</button>
+              </div>
+              <textarea id="txt-retidos" rows="10" spellcheck="false" placeholder="Cole a lista de veículos retidos..."></textarea>
             </div>
-            <div class="input-card">
-              <div class="input-head"><span class="step">C</span><div class="input-titles"><h2>Motoristas</h2></div></div>
-              <textarea id="txt-motoristas" rows="12" spellcheck="false" placeholder="FILIAL    MATRÍCULA    NOME"></textarea>
+
+            <!-- Card Motoristas -->
+            <div class="input-card insumo-card">
+              <div class="insumo-header">
+                <div class="input-head"><span class="step">C</span><div class="input-titles"><h2>Motoristas</h2><p>FILIAL + MATRÍCULA + NOME</p></div></div>
+                <button class="btn btn-salvar-individual" onclick="salvarInsumoIndividual('motoristas')">Salvar</button>
+              </div>
+              <textarea id="txt-motoristas" rows="10" spellcheck="false" placeholder="Cole a base de motoristas..."></textarea>
             </div>
-            <div class="input-card">
-              <div class="input-head"><span class="step">D</span><div class="input-titles"><h2>Vendidos / Desmob.</h2></div></div>
-              <textarea id="txt-vendidos" rows="12" spellcheck="false" placeholder="Uma coluna, um por linha"></textarea>
+
+            <!-- Card Vendidos -->
+            <div class="input-card insumo-card">
+              <div class="insumo-header">
+                <div class="input-head"><span class="step">D</span><div class="input-titles"><h2>Vendidos / Desmob.</h2><p>Uma coluna, um por linha</p></div></div>
+                <button class="btn btn-salvar-individual" onclick="salvarInsumoIndividual('vendidos')">Salvar</button>
+              </div>
+              <textarea id="txt-vendidos" rows="10" spellcheck="false" placeholder="Veículos desmobilizados aparecerão aqui..."></textarea>
             </div>
-          </div>
-          <div class="action-bar">
-            <button id="btn-salvar-insumos" class="btn-primario">Salvar insumos</button>
-            <span id="status-insumos" class="status"></span>
+
           </div>
         </div>
       </section>
