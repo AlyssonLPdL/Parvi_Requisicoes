@@ -28,12 +28,8 @@ function renderInsumos() {
   
   document.getElementById('txt-alocacao').value = ins.alocacao.texto;
   document.getElementById('txt-retidos').value  = ins.retidos.texto;
-  
-  const elMot = document.getElementById('txt-motoristas');
-  if (elMot) elMot.value = ins.motoristas.texto;
-
-  const elVend = document.getElementById('txt-vendidos'); // NOVO
-  if (elVend) elVend.value = ins.vendidos.texto;
+  document.getElementById('txt-motoristas').value = ins.motoristas.texto;
+  document.getElementById('txt-vendidos').value = ins.vendidos.texto;
 
   const alarme = document.getElementById('alarme-insumos');
   const partes = [];
@@ -41,7 +37,7 @@ function renderInsumos() {
   const a1 = textoAlarmeInsumo('Alocação', ins.alocacao);
   const a2 = textoAlarmeInsumo('Retidos',  ins.retidos);
   const a3 = textoAlarmeInsumo('Motoristas', ins.motoristas);
-  const a4 = textoAlarmeInsumo('Vendidos', ins.vendidos); // NOVO
+  const a4 = textoAlarmeInsumo('Vendidos', ins.vendidos);
 
   if (a1) partes.push(a1);
   if (a2) partes.push(a2);
@@ -55,6 +51,27 @@ function renderInsumos() {
   } else {
     alarme.hidden = true;
   }
+}
+
+// O botão "Salvar Tudo" agora chama a função global
+const btnSalvarTodos = document.getElementById('btn-salvar-todos');
+if (btnSalvarTodos) {
+  btnSalvarTodos.addEventListener('click', () => {
+    const aloc = document.getElementById('txt-alocacao').value;
+    const ret  = document.getElementById('txt-retidos').value;
+    const mot  = document.getElementById('txt-motoristas').value;
+    const vend = document.getElementById('txt-vendidos').value;
+    
+    salvarInsumos(aloc, ret, mot, vend); // Função original que salva todos de uma vez
+    
+    const st = document.getElementById('status-insumos'); // Se tiver um span de status
+    if(st) {
+       st.textContent = 'Todos salvos em ' + new Date().toLocaleString('pt-BR');
+       setTimeout(() => { st.textContent = ''; }, 4000);
+    }
+    renderInsumos();
+    alert('Todos os insumos foram salvos com sucesso!');
+  });
 }
 
 const btnSalvarInsumos = document.getElementById('btn-salvar-insumos');
