@@ -829,21 +829,34 @@ table.tabela tr.linha-removida td.motivo {
 /* ============================================
    CHECKLIST E MODAL
    ============================================ */
+.checklist-filial-header {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  margin: 24px 0 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+}
+
+.checklist-filial-header:first-child {
+  margin-top: 0;
+}
+
 .checklist-lista {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .checklist-item {
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 14px 18px;
+  padding: 12px 16px;
   background: var(--surface-alt);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  cursor: pointer;
   transition: all var(--transition);
 }
 
@@ -860,7 +873,6 @@ table.tabela tr.linha-removida td.motivo {
 }
 
 .checklist-item-info {
-  flex: 1;
   display: flex;
   gap: 20px;
   align-items: center;
@@ -872,6 +884,8 @@ table.tabela tr.linha-removida td.motivo {
   padding: 4px 10px;
   border-radius: 999px;
   text-transform: uppercase;
+  min-width: 48px;
+  text-align: center;
 }
 
 .tag-gps { background: #e0e7ff; color: #3730a3; }
@@ -881,6 +895,7 @@ table.tabela tr.linha-removida td.motivo {
   font-weight: 700;
   font-size: 15px;
   color: var(--text);
+  min-width: 80px;
 }
 
 .checklist-tempo {
