@@ -1,6 +1,6 @@
 'use strict';
 
-const MSG_BASE = 'Boa noite! Preciso saber, por gentileza, se os veículos abaixo estão rodando ou retidos. Se possível, preciso dessa informação ainda hoje — se não der, fico disponível até às 06:00 de amanhã. Cada veículo está com o' + nomeEquipamento(tipo)+ '. Basta copiar esta mensagem e responder ao lado de cada um.';
+const MSG_BASE = tipo => 'Boa noite! Preciso saber, por gentileza, se os veículos abaixo estão rodando ou retidos. Se possível, preciso dessa informação ainda hoje — se não der, fico disponível até às 06:00 de amanhã. Cada veículo está com o ' + nomeEquipamento(tipo) + '. Basta copiar esta mensagem e responder ao lado de cada um.';
 
 function nomeEquipamento(tipo) {
   if (tipo === 'gps') return 'GPS inoperante';
@@ -27,7 +27,7 @@ function agruparPorFilial(resultados) {
 }
 
 function textoCopy(grupo, tipo) {
-  let t = MSG_BASE + '\n\n';
+  let t = MSG_BASE(tipo) + '\n\n';
   t += '🔧 ' + nomeEquipamento(tipo) + '\n\n';
   for (const v of grupo.veiculos) {
     t += '• ' + v.veiculo + '\n';
