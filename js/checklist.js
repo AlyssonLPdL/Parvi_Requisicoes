@@ -24,7 +24,7 @@ function adicionarAoChecklist(veiculosAprovados, tipo) {
         tipo: tipo, 
         tempo: v.tempoFormatado,
         horas: v.horas || 0,
-        checked: false // NOVO: Salva se está marcado ou não
+        checked: false
       });
       adicionou = true;
     }
@@ -48,7 +48,6 @@ function renderChecklist() {
     return;
   }
 
-  // Agrupa por filial
   const grupos = {};
   lista.forEach((item, index) => {
     if (!grupos[item.filial]) grupos[item.filial] = [];
@@ -72,8 +71,6 @@ function renderChecklist() {
       const cb = document.createElement('input');
       cb.type = 'checkbox';
       cb.checked = item.checked || false;
-      
-      // Salva o estado do checkbox
       cb.onchange = (e) => {
         const list = getChecklist();
         list[item.originalIndex].checked = e.target.checked;
@@ -122,12 +119,16 @@ function renderChecklist() {
       acoes.appendChild(btnRemover);
       acoes.appendChild(btn);
       
+      // AQUI ESTAVA O ERRO: Faltava colocar os itens dentro do card (div)
+      div.appendChild(cb);
+      div.appendChild(info);
+      div.appendChild(acoes);
+      
       container.appendChild(div);
     });
   });
 }
 
-// Remove item específico
 function removerDoChecklist(index) {
   const lista = getChecklist();
   lista.splice(index, 1);
@@ -138,55 +139,28 @@ function removerDoChecklist(index) {
 function desmobilizarVeiculo(item) {
   if (!confirm(`Deseja mover o veículo ${item.veiculo} para a lista de Desmobilizados?`)) return;
 
-  // 1. Pega o que já está na textarea de vendidos
-  let textoVendidos = document.getElementById('txt-vendidos').value;
+  const elVendidos = document.getElementById('txt-vendidos');
+  if (!elVendidos) {
+    alert('O campo de Vendidos não foi encontrado. Verifique a aba Insumos.');
+    return;
+  }
+
+  let textoVendidos = elVendidos.value;
   let linhas = textoVendidos.split('\n').map(l => l.trim()).filter(l => l !== '');
 
-  // 2. Verifica se já não está lá para não duplicar
   if (!linhas.includes(item.veiculo)) {
     linhas.push(item.veiculo);
     textoVendidos = linhas.join('\n');
-    document.getElementById('txt-vendidos').value = textoVendidos;
+    elVendidos.value = textoVendidos;
 
-    // 3. Salva individualmente no localStorage
     const agora = Date.now();
     localStorage.setItem('gpsdvr_vendidos_v1', JSON.stringify({ texto: textoVendidos, ts: agora }));
   }
 
-  // 4. Remove do Checklist
   removerDoChecklist(item.originalIndex);
-
-  // 5. Avisa o usuário
   setTimeout(() => alert(`Veículo ${item.veiculo} adicionado à lista de Vendidos/Desmob.`), 100);
 }
 
-// Salvar apenas um insumo específico
-function salvarInsumoIndividual(tipo) {
-  const agora = Date.now();
-  let key = '';
-  let texto = '';
-
-  if (tipo === 'alocacao') {
-    key = LS_KEY_ALOC;
-    texto = document.getElementById('txt-alocacao').value;
-  } else if (tipo === 'retidos') {
-    key = LS_KEY_RET;
-    texto = document.getElementById('txt-retidos').value;
-  } else if (tipo === 'motoristas') {
-    key = LS_KEY_MOT;
-    texto = document.getElementById('txt-motoristas').value;
-  } else if (tipo === 'vendidos') {
-    key = LS_KEY_VEND;
-    texto = document.getElementById('txt-vendidos').value;
-  }
-
-  if (key) {
-    localStorage.setItem(key, JSON.stringify({ texto: texto, ts: agora }));
-    renderInsumos(); // Atualiza os avisos de validade na tela
-  }
-}
-
-// Abre o modal preenchido
 function abrirModal(item) {
   const tipoStr = item.tipo.toUpperCase(); 
   
