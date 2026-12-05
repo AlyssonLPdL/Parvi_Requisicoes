@@ -99,6 +99,44 @@ function limparResultado(tipo) {
   return box;
 }
 
+// Função para o botão "Salvar" de cada card individual
+function salvarInsumoIndividual(tipo) {
+  const agora = Date.now();
+  let key = '';
+  let texto = '';
+
+  if (tipo === 'alocacao') {
+    key = LS_KEY_ALOC;
+    texto = document.getElementById('txt-alocacao').value;
+  } else if (tipo === 'retidos') {
+    key = LS_KEY_RET;
+    texto = document.getElementById('txt-retidos').value;
+  } else if (tipo === 'motoristas') {
+    key = LS_KEY_MOT;
+    texto = document.getElementById('txt-motoristas').value;
+  } else if (tipo === 'vendidos') {
+    key = LS_KEY_VEND;
+    texto = document.getElementById('txt-vendidos').value;
+  }
+
+  if (key) {
+    localStorage.setItem(key, JSON.stringify({ texto: texto, ts: agora }));
+    renderInsumos(); 
+  }
+}
+
+// Função para o botão "Salvar Tudo" no topo da tela
+function salvarTudoInsumos() {
+  const aloc = document.getElementById('txt-alocacao').value;
+  const ret  = document.getElementById('txt-retidos').value;
+  const mot  = document.getElementById('txt-motoristas').value;
+  const vend = document.getElementById('txt-vendidos').value;
+  
+  salvarInsumos(aloc, ret, mot, vend);
+  renderInsumos();
+  alert('Todos os insumos foram salvos!');
+}
+
 function processar(tipo) {
   const ins = carregarInsumos();
   if (ins.alocacao.vencido && !confirm('Alocação vencida. Processar mesmo assim?')) return;
