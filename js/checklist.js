@@ -99,9 +99,14 @@ function renderChecklist() {
       info.appendChild(veic);
       info.appendChild(tempo);
 
-      // Container dos botões à direita
       const acoes = document.createElement('div');
       acoes.className = 'checklist-acoes';
+
+      const btnDesmob = document.createElement('button');
+      btnDesmob.className = 'btn btn-desmob btn-pequeno';
+      btnDesmob.textContent = 'Desmob.';
+      btnDesmob.title = 'Mover para Insumos > Vendidos/Desmob.';
+      btnDesmob.onclick = () => desmobilizarVeiculo(item);
 
       const btnRemover = document.createElement('button');
       btnRemover.className = 'btn btn-perigo btn-pequeno';
@@ -113,12 +118,9 @@ function renderChecklist() {
       btn.textContent = 'Gerar Texto';
       btn.onclick = () => abrirModal(item);
 
+      acoes.appendChild(btnDesmob);
       acoes.appendChild(btnRemover);
       acoes.appendChild(btn);
-
-      div.appendChild(cb);
-      div.appendChild(info);
-      div.appendChild(acoes);
       
       container.appendChild(div);
     });
@@ -131,6 +133,31 @@ function removerDoChecklist(index) {
   lista.splice(index, 1);
   salvarChecklistDB(lista);
   renderChecklist();
+}
+
+function desmobilizarVeiculo(item) {
+  if (!confirm(`Deseja mover o veículo ${item.veiculo} para a lista de Desmobilizados?`)) return;
+
+  // 1. Pega o que já está na textarea de vendidos
+  let textoVendidos = document.getElementById('txt-vendidos').value;
+  let linhas = textoVendidos.split('\n').map(l => l.trim()).filter(l => l !== '');
+
+  // 2. Verifica se já não está lá para não duplicar
+  if (!linhas.includes(item.veiculo)) {
+    linhas.push(item.veiculo);
+    textoVendidos = linhas.join('\n');
+    document.getElementById('txt-vendidos').value = textoVendidos;
+
+    // 3. Salva individualmente no localStorage
+    const agora = Date.now();
+    localStorage.setItem('gpsdvr_vendidos_v1', JSON.stringify({ texto: textoVendidos, ts: agora }));
+  }
+
+  // 4. Remove do Checklist
+  removerDoChecklist(item.originalIndex);
+
+  // 5. Avisa o usuário
+  setTimeout(() => alert(`Veículo ${item.veiculo} adicionado à lista de Vendidos/Desmob.`), 100);
 }
 
 // Salvar apenas um insumo específico
