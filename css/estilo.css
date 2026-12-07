@@ -830,18 +830,22 @@ table.tabela tr.linha-removida td.motivo {
 }
 
 .insumo-card {
-  flex: 0 0 450px;
+  /* Trocamos o flex: 0 0 450px por width e flex-shrink */
+  flex: 0 0 auto; 
+  width: 450px;
+  flex-shrink: 0;
+  
   display: flex;
   flex-direction: column;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   box-shadow: var(--shadow-sm);
-  height: 380px; /* Altura inicial */
+  height: 380px;
   min-width: 300px;
   min-height: 200px;
-  max-width: 100%;
-  position: relative; /* Necessário para as alças */
+  /* max-width: 100%;  <-- Remova ou comente esta linha, ela pode travar o crescimento */
+  position: relative; 
   overflow: hidden; 
 }
 
