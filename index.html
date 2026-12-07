@@ -194,57 +194,95 @@
         </div>
       </section>
 
-            <!-- INSUMOS -->
+                  <!-- INSUMOS -->
       <section id="painel-insumos" class="painel" hidden>
         <div class="page-header">
           <div class="page-header-text">
             <h1>Gestão de Insumos</h1>
-            <p>Bases de dados para cruzamento. Atualize individualmente conforme necessário.</p>
+            <p>Bases de dados para cruzamento. Arraste para reorganizar, redimensione pelas bordas.</p>
           </div>
           <button id="btn-salvar-todos" class="btn btn-primario" onclick="salvarTudoInsumos()">Salvar Tudo</button>
         </div>
         <div id="alarme-insumos" class="alarme hidden"></div>
         
-        <div class="workspace">
-          <div class="insumos-grid">
-            
-            <!-- Card Alocação -->
-            <div class="input-card insumo-card">
-              <div class="insumo-header">
-                <div class="input-head"><span class="step">A</span><div class="input-titles"><h2>Alocação</h2><p>Nº ORDEM + LOCALIZADO</p></div></div>
+        <div class="insumos-grid" id="insumos-grid">
+          
+          <!-- Card Alocação -->
+          <div class="input-card insumo-card" draggable="true">
+            <div class="insumo-header drag-handle">
+              <div class="input-head">
+                <span class="drag-icon">☰</span>
+                <span class="step">A</span>
+                <div class="input-titles"><h2>Alocação</h2><p>Nº ORDEM + LOCALIZADO</p></div>
+              </div>
+              <div class="insumo-acoes">
+                <button class="btn btn-pequeno btn-toggle-view" onclick="togglePlanilha(this, 'txt-alocacao')">📊 Planilha</button>
                 <button class="btn btn-salvar-individual" onclick="salvarInsumoIndividual('alocacao')">Salvar</button>
               </div>
-              <textarea id="txt-alocacao" rows="10" spellcheck="false" placeholder="Cole a planilha de alocação..."></textarea>
             </div>
+            <div class="insumo-corpo">
+              <textarea id="txt-alocacao" rows="10" spellcheck="false" placeholder="Cole a planilha de alocação..."></textarea>
+              <div class="tabela-preview hidden" id="view-txt-alocacao"></div>
+            </div>
+          </div>
 
-            <!-- Card Retidos -->
-            <div class="input-card insumo-card">
-              <div class="insumo-header">
-                <div class="input-head"><span class="step">B</span><div class="input-titles"><h2>Retidos</h2><p>Coluna única de veículos</p></div></div>
+          <!-- Card Retidos -->
+          <div class="input-card insumo-card" draggable="true">
+            <div class="insumo-header drag-handle">
+              <div class="input-head">
+                <span class="drag-icon">☰</span>
+                <span class="step">B</span>
+                <div class="input-titles"><h2>Retidos</h2><p>Coluna única de veículos</p></div>
+              </div>
+              <div class="insumo-acoes">
+                <button class="btn btn-pequeno btn-toggle-view" onclick="togglePlanilha(this, 'txt-retidos')">📊 Planilha</button>
                 <button class="btn btn-salvar-individual" onclick="salvarInsumoIndividual('retidos')">Salvar</button>
               </div>
-              <textarea id="txt-retidos" rows="10" spellcheck="false" placeholder="Cole a lista de veículos retidos..."></textarea>
             </div>
+            <div class="insumo-corpo">
+              <textarea id="txt-retidos" rows="10" spellcheck="false" placeholder="Cole a lista de veículos retidos..."></textarea>
+              <div class="tabela-preview hidden" id="view-txt-retidos"></div>
+            </div>
+          </div>
 
-            <!-- Card Motoristas -->
-            <div class="input-card insumo-card">
-              <div class="insumo-header">
-                <div class="input-head"><span class="step">C</span><div class="input-titles"><h2>Motoristas</h2><p>FILIAL + MATRÍCULA + NOME</p></div></div>
+          <!-- Card Motoristas -->
+          <div class="input-card insumo-card" draggable="true">
+            <div class="insumo-header drag-handle">
+              <div class="input-head">
+                <span class="drag-icon">☰</span>
+                <span class="step">C</span>
+                <div class="input-titles"><h2>Motoristas</h2><p>FILIAL + MATRÍCULA + NOME</p></div>
+              </div>
+              <div class="insumo-acoes">
+                <button class="btn btn-pequeno btn-toggle-view" onclick="togglePlanilha(this, 'txt-motoristas')">📊 Planilha</button>
                 <button class="btn btn-salvar-individual" onclick="salvarInsumoIndividual('motoristas')">Salvar</button>
               </div>
-              <textarea id="txt-motoristas" rows="10" spellcheck="false" placeholder="Cole a base de motoristas..."></textarea>
             </div>
+            <div class="insumo-corpo">
+              <textarea id="txt-motoristas" rows="10" spellcheck="false" placeholder="Cole a base de motoristas..."></textarea>
+              <div class="tabela-preview hidden" id="view-txt-motoristas"></div>
+            </div>
+          </div>
 
-            <!-- Card Vendidos -->
-            <div class="input-card insumo-card">
-              <div class="insumo-header">
-                <div class="input-head"><span class="step">D</span><div class="input-titles"><h2>Vendidos / Desmob.</h2><p>Uma coluna, um por linha</p></div></div>
+          <!-- Card Vendidos -->
+          <div class="input-card insumo-card" draggable="true">
+            <div class="insumo-header drag-handle">
+              <div class="input-head">
+                <span class="drag-icon">☰</span>
+                <span class="step">D</span>
+                <div class="input-titles"><h2>Vendidos / Desmob.</h2><p>Uma coluna, um por linha</p></div>
+              </div>
+              <div class="insumo-acoes">
+                <button class="btn btn-pequeno btn-toggle-view" onclick="togglePlanilha(this, 'txt-vendidos')">📊 Planilha</button>
                 <button class="btn btn-salvar-individual" onclick="salvarInsumoIndividual('vendidos')">Salvar</button>
               </div>
-              <textarea id="txt-vendidos" rows="10" spellcheck="false" placeholder="Veículos desmobilizados aparecerão aqui..."></textarea>
             </div>
-
+            <div class="insumo-corpo">
+              <textarea id="txt-vendidos" rows="10" spellcheck="false" placeholder="Veículos desmobilizados aparecerão aqui..."></textarea>
+              <div class="tabela-preview hidden" id="view-txt-vendidos"></div>
+            </div>
           </div>
+
         </div>
       </section>
             <!-- CONSULTAS -->
