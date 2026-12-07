@@ -99,23 +99,15 @@ function togglePlanilha(btn, idTextarea) {
   const divPreview = document.getElementById('view-' + idTextarea);
   
   if (divPreview.classList.contains('hidden')) {
-    // Mudar para modo Planilha
     const texto = textarea.value.trim();
-    if (!texto) {
-      alert('Não há dados para visualizar.');
-      return;
-    }
+    if (!texto) { alert('Não há dados para visualizar.'); return; }
 
     const linhas = texto.split('\n').map(l => l.split('\t'));
     let html = '<table>';
-
     linhas.forEach((cols, index) => {
       html += '<tr>';
-      // Se for a primeira linha, assume que é cabeçalho (th)
       const tag = index === 0 ? 'th' : 'td';
-      cols.forEach(col => {
-        html += `<${tag}>${col.trim()}</${tag}>`;
-      });
+      cols.forEach(col => { html += `<${tag}>${col.trim()}</${tag}>`; });
       html += '</tr>';
     });
     html += '</table>';
@@ -125,37 +117,46 @@ function togglePlanilha(btn, idTextarea) {
     textarea.classList.add('hidden');
     btn.innerHTML = '📝 Texto';
   } else {
-    // Voltar para modo Texto
     divPreview.classList.add('hidden');
     textarea.classList.remove('hidden');
     btn.innerHTML = '📊 Planilha';
   }
 }
 
-// 2. Arrastar e Soltar (Drag & Drop)
+// 2. Inicialização do Drag & Drop e Resize
 document.addEventListener("DOMContentLoaded", () => {
   const grid = document.getElementById('insumos-grid');
   if (!grid) return;
 
   let draggedItem = null;
 
+  // --- CONFIGURAÇÃO DO ARRASTE ---
   const cards = document.querySelectorAll('.insumo-card');
-  
   cards.forEach(card => {
-    card.addEventListener('dragstart', (e) => {
-      draggedItem = card;
-      setTimeout(() => card.classList.add('dragging'), 0);
-    });
+    // O card só pode ser arrastado se o clique começar no ícone (☰)
+    card.setAttribute('draggable', 'false');
+    const dragIcon = card.querySelector('.drag-icon');
+    
+    if (dragIcon) {
+      dragIcon.setAttribute('draggable', 'true');
+      
+      dragIcon.addEventListener('dragstart', (e) => {
+        draggedItem = card;
+        setTimeout(() => card.classList.add('dragging'), 0);
+      });
 
-    card.addEventListener('dragend', () => {
-      setTimeout(() => {
-        draggedItem.classList.remove('dragging');
-        draggedItem = null;
-      }, 0);
-    });
+      dragIcon.addEventListener('dragend', () => {
+        setTimeout(() => {
+          if(draggedItem) draggedItem.classList.remove('dragging');
+          draggedItem = null;
+        }, 0);
+      });
+    }
 
     card.addEventListener('dragover', (e) => {
       e.preventDefault();
+      if (!draggedItem) return;
+      
       const afterElement = getDragAfterElement(grid, e.clientX, e.clientY);
       if (afterElement == null) {
         grid.appendChild(draggedItem);
@@ -166,25 +167,56 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   function getDragAfterElement(container, x, y) {
-    // Encontra todos os cards exceto o que está sendo arrastado
     const draggableElements = [...container.querySelectorAll('.insumo-card:not(.dragging)')];
-    
-    // Lógica para descobrir onde soltar baseado na posição do mouse
     return draggableElements.reduce((closest, child) => {
       const box = child.getBoundingClientRect();
-      // Calcula distância do centro do card até o mouse
       const offsetX = x - box.left - box.width / 2;
       const offsetY = y - box.top - box.height / 2;
-      
-      // Junta as distâncias para saber qual está mais perto
       const offset = Math.abs(offsetX) + Math.abs(offsetY);
 
-      if (offset < closest.offset) {
-        return { offset: offset, element: child };
-      } else {
-        return closest;
-      }
+      if (offset < closest.offset) return { offset: offset, element: child };
+      else return closest;
     }, { offset: Number.POSITIVE_INFINITY }).element;
+  }
+
+  // --- CONFIGURAÇÃO DO REDIMENSIONAMENTO (RESIZE) ---
+  const resizers = document.querySelectorAll('.resizer');
+  
+  resizers.forEach(resizer => {
+    resizer.addEventListener('mousedown', initResize);
+  });
+
+  function initResize(e) {
+    e.preventDefault();
+    e.stopPropagation(); // Impede que o clique vire um arraste
+
+    const resizer = e.target;
+    const card = resizer.closest('.insumo-card');
+    
+    const startX = e.clientX;
+    const startY = e.clientY;
+    const startWidth = card.offsetWidth;
+    const startHeight = card.offsetHeight;
+
+    function doDrag(e) {
+      if (resizer.classList.contains('resizer-r') || resizer.classList.contains('resizer-br')) {
+        const newWidth = startWidth + (e.clientX - startX);
+        card.style.width = `${newWidth}px`;
+      }
+      if (resizer.classList.contains('resizer-b') || resizer.classList.contains('resizer-br')) {
+        const newHeight = startHeight + (e.clientY - startY);
+        card.style.height = `${newHeight}px`;
+      }
+    }
+
+    function stopDrag() {
+      document.removeEventListener('mousemove', doDrag);
+      document.removeEventListener('mouseup', stopDrag);
+      // Opcional: Salvar as dimensões no localStorage para a próxima vez
+    }
+
+    document.addEventListener('mousemove', doDrag);
+    document.addEventListener('mouseup', stopDrag);
   }
 });
 
