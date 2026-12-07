@@ -186,39 +186,43 @@ document.addEventListener("DOMContentLoaded", () => {
     resizer.addEventListener('mousedown', initResize);
   });
 
-  function initResize(e) {
+    function initResize(e) {
     e.preventDefault();
-    e.stopPropagation(); // Impede que o clique vire um arraste
+    e.stopPropagation();
 
     const resizer = e.target;
     const card = resizer.closest('.insumo-card');
     
+    // getBoundingClientRect é mais preciso para tamanhos com borda
     const startX = e.clientX;
     const startY = e.clientY;
-    const startWidth = card.offsetWidth;
-    const startHeight = card.offsetHeight;
+    const startWidth = card.getBoundingClientRect().width;
+    const startHeight = card.getBoundingClientRect().height;
 
     function doDrag(e) {
       if (resizer.classList.contains('resizer-r') || resizer.classList.contains('resizer-br')) {
         const newWidth = startWidth + (e.clientX - startX);
-        card.style.width = `${newWidth}px`;
+        if (newWidth >= 300) { // Respeita o min-width de 300px
+          card.style.width = `${newWidth}px`;
+          card.style.maxWidth = 'none'; // Libera o crescimento
+        }
       }
       if (resizer.classList.contains('resizer-b') || resizer.classList.contains('resizer-br')) {
         const newHeight = startHeight + (e.clientY - startY);
-        card.style.height = `${newHeight}px`;
+        if (newHeight >= 200) { // Respeita o min-height de 200px
+          card.style.height = `${newHeight}px`;
+        }
       }
     }
 
     function stopDrag() {
       document.removeEventListener('mousemove', doDrag);
       document.removeEventListener('mouseup', stopDrag);
-      // Opcional: Salvar as dimensões no localStorage para a próxima vez
     }
 
     document.addEventListener('mousemove', doDrag);
     document.addEventListener('mouseup', stopDrag);
   }
-});
 
 /* ===================== PROCESSAMENTO ===================== */
 function limparResultado(tipo) {
