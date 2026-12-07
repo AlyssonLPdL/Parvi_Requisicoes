@@ -194,12 +194,12 @@
         </div>
       </section>
 
-                  <!-- INSUMOS -->
+                        <!-- INSUMOS -->
       <section id="painel-insumos" class="painel" hidden>
         <div class="page-header">
           <div class="page-header-text">
             <h1>Gestão de Insumos</h1>
-            <p>Bases de dados para cruzamento. Arraste para reorganizar, redimensione pelas bordas.</p>
+            <p>Bases de dados para cruzamento. Arraste pelo ícone ☰ para reorganizar, puxe as bordas para redimensionar.</p>
           </div>
           <button id="btn-salvar-todos" class="btn btn-primario" onclick="salvarTudoInsumos()">Salvar Tudo</button>
         </div>
@@ -208,10 +208,10 @@
         <div class="insumos-grid" id="insumos-grid">
           
           <!-- Card Alocação -->
-          <div class="input-card insumo-card" draggable="true">
-            <div class="insumo-header drag-handle">
+          <div class="input-card insumo-card">
+            <div class="insumo-header">
               <div class="input-head">
-                <span class="drag-icon">☰</span>
+                <span class="drag-icon" draggable="true" title="Arraste para mover">☰</span>
                 <span class="step">A</span>
                 <div class="input-titles"><h2>Alocação</h2><p>Nº ORDEM + LOCALIZADO</p></div>
               </div>
@@ -224,13 +224,17 @@
               <textarea id="txt-alocacao" rows="10" spellcheck="false" placeholder="Cole a planilha de alocação..."></textarea>
               <div class="tabela-preview hidden" id="view-txt-alocacao"></div>
             </div>
+            <!-- Alças de Redimensionamento -->
+            <div class="resizer resizer-r"></div>
+            <div class="resizer resizer-b"></div>
+            <div class="resizer resizer-br"></div>
           </div>
 
           <!-- Card Retidos -->
-          <div class="input-card insumo-card" draggable="true">
-            <div class="insumo-header drag-handle">
+          <div class="input-card insumo-card">
+            <div class="insumo-header">
               <div class="input-head">
-                <span class="drag-icon">☰</span>
+                <span class="drag-icon" draggable="true" title="Arraste para mover">☰</span>
                 <span class="step">B</span>
                 <div class="input-titles"><h2>Retidos</h2><p>Coluna única de veículos</p></div>
               </div>
@@ -243,13 +247,17 @@
               <textarea id="txt-retidos" rows="10" spellcheck="false" placeholder="Cole a lista de veículos retidos..."></textarea>
               <div class="tabela-preview hidden" id="view-txt-retidos"></div>
             </div>
+            <!-- Alças de Redimensionamento -->
+            <div class="resizer resizer-r"></div>
+            <div class="resizer resizer-b"></div>
+            <div class="resizer resizer-br"></div>
           </div>
 
           <!-- Card Motoristas -->
-          <div class="input-card insumo-card" draggable="true">
-            <div class="insumo-header drag-handle">
+          <div class="input-card insumo-card">
+            <div class="insumo-header">
               <div class="input-head">
-                <span class="drag-icon">☰</span>
+                <span class="drag-icon" draggable="true" title="Arraste para mover">☰</span>
                 <span class="step">C</span>
                 <div class="input-titles"><h2>Motoristas</h2><p>FILIAL + MATRÍCULA + NOME</p></div>
               </div>
@@ -262,13 +270,17 @@
               <textarea id="txt-motoristas" rows="10" spellcheck="false" placeholder="Cole a base de motoristas..."></textarea>
               <div class="tabela-preview hidden" id="view-txt-motoristas"></div>
             </div>
+            <!-- Alças de Redimensionamento -->
+            <div class="resizer resizer-r"></div>
+            <div class="resizer resizer-b"></div>
+            <div class="resizer resizer-br"></div>
           </div>
 
           <!-- Card Vendidos -->
-          <div class="input-card insumo-card" draggable="true">
-            <div class="insumo-header drag-handle">
+          <div class="input-card insumo-card">
+            <div class="insumo-header">
               <div class="input-head">
-                <span class="drag-icon">☰</span>
+                <span class="drag-icon" draggable="true" title="Arraste para mover">☰</span>
                 <span class="step">D</span>
                 <div class="input-titles"><h2>Vendidos / Desmob.</h2><p>Uma coluna, um por linha</p></div>
               </div>
@@ -281,6 +293,10 @@
               <textarea id="txt-vendidos" rows="10" spellcheck="false" placeholder="Veículos desmobilizados aparecerão aqui..."></textarea>
               <div class="tabela-preview hidden" id="view-txt-vendidos"></div>
             </div>
+            <!-- Alças de Redimensionamento -->
+            <div class="resizer resizer-r"></div>
+            <div class="resizer resizer-b"></div>
+            <div class="resizer resizer-br"></div>
           </div>
 
         </div>
