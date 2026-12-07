@@ -4,42 +4,42 @@
 
 const TIPOS_SERVICO = [
   {
-    assunto: /AJUSTE\s+C[ÂA]MERA\s+FADIGA/i,
+    assunto: /AJUSTE\s+(?:DE\s+)?C[ÂA]MERA\s+FADIGA/i,
     codigo: '1',
     camera: 'CAMERA FADIGA',
     tipoServico: 'AJUSTE CÂMERA FADIGA',
     equipamento: 'Camera'
   },
   {
-    assunto: /AJUSTE\s+C[ÂA]MERA\s+COLIS[ÃA]O/i,
+    assunto: /AJUSTE\s+(?:DE\s+)?C[ÂA]MERA\s+COLIS[ÃA]O/i,
     codigo: '2',
     camera: 'CAMERA COLISÃO',
     tipoServico: 'AJUSTE CÂMERA COLISÃO',
     equipamento: 'Camera'
   },
   {
-    assunto: /AJUSTE\s+C[ÂA]MERA\s+AUXILIAR/i,
+    assunto: /AJUSTE\s+(?:DE\s+)?C[ÂA]MERA\s+AUXILIAR/i,
     codigo: '3',
     camera: 'CAMERA AUXILIAR',
     tipoServico: 'AJUSTE CÂMERA AUXILIAR',
     equipamento: 'Camera'
   },
   {
-    assunto: /MANUTEN[CÇ][ÃA]O\s+C[ÂA]MERA\s+FADIGA/i,
+    assunto: /MANUTEN[CÇ][ÃA]O\s+(?:DE\s+)?C[ÂA]MERA\s+FADIGA/i,
     codigo: '4',
     camera: 'CAMERA FADIGA',
     tipoServico: 'MANUTENÇÃO CÂMERA FADIGA',
     equipamento: 'Camera'
   },
   {
-    assunto: /MANUTEN[CÇ][ÃA]O\s+C[ÂA]MERA\s+COLIS[ÃA]O/i,
+    assunto: /MANUTEN[CÇ][ÃA]O\s+(?:DE\s+)?C[ÂA]MERA\s+COLIS[ÃA]O/i,
     codigo: '5',
     camera: 'CAMERA COLISÃO',
     tipoServico: 'MANUTENÇÃO CÂMERA COLISÃO',
     equipamento: 'Camera'
   },
   {
-    assunto: /MANUTEN[CÇ][ÃA]O\s+C[ÂA]MERA\s+AUXILIAR/i,
+    assunto: /MANUTEN[CÇ][ÃA]O\s+(?:DE\s+)?C[ÂA]MERA\s+AUXILIAR/i,
     codigo: '6',
     camera: 'CAMERA AUXILIAR',
     tipoServico: 'MANUTENÇÃO CÂMERA AUXILIAR',
@@ -58,6 +58,23 @@ const TIPOS_SERVICO = [
     camera: 'TELEMETRIA',
     tipoServico: 'GPS SEM COMUNICAÇÃO',
     equipamento: 'Telemetria'
+  },
+  
+  // --- REGRAS GENÉRICAS (Fallback) ---
+  // Capturam o texto do print caso o sistema não informe se é Fadiga/Colisão/Auxiliar
+  {
+    assunto: /MANUTEN[CÇ][ÃA]O\s+(?:DE\s+)?C[ÂA]MERA/i,
+    codigo: '4', // Assume o código 4 como padrão para manutenção genérica
+    camera: 'CAMERA',
+    tipoServico: 'MANUTENÇÃO CÂMERA',
+    equipamento: 'Camera'
+  },
+  {
+    assunto: /AJUSTE\s+(?:DE\s+)?C[ÂA]MERA/i,
+    codigo: '1', // Assume o código 1 como padrão para ajuste genérico
+    camera: 'CAMERA',
+    tipoServico: 'AJUSTE CÂMERA',
+    equipamento: 'Camera'
   }
 ];
 
