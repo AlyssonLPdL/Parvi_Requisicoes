@@ -1,5 +1,66 @@
 'use strict';
 
+/* ===================== TABELA DE TIPOS DE SERVIÇO ===================== */
+
+const TIPOS_SERVICO = [
+  {
+    assunto: /AJUSTE\s+C[ÂA]MERA\s+FADIGA/i,
+    codigo: '1',
+    camera: 'CAMERA FADIGA',
+    tipoServico: 'AJUSTE CÂMERA FADIGA',
+    equipamento: 'Camera'
+  },
+  {
+    assunto: /AJUSTE\s+C[ÂA]MERA\s+COLIS[ÃA]O/i,
+    codigo: '2',
+    camera: 'CAMERA COLISÃO',
+    tipoServico: 'AJUSTE CÂMERA COLISÃO',
+    equipamento: 'Camera'
+  },
+  {
+    assunto: /AJUSTE\s+C[ÂA]MERA\s+AUXILIAR/i,
+    codigo: '3',
+    camera: 'CAMERA AUXILIAR',
+    tipoServico: 'AJUSTE CÂMERA AUXILIAR',
+    equipamento: 'Camera'
+  },
+  {
+    assunto: /MANUTEN[CÇ][ÃA]O\s+C[ÂA]MERA\s+FADIGA/i,
+    codigo: '4',
+    camera: 'CAMERA FADIGA',
+    tipoServico: 'MANUTENÇÃO CÂMERA FADIGA',
+    equipamento: 'Camera'
+  },
+  {
+    assunto: /MANUTEN[CÇ][ÃA]O\s+C[ÂA]MERA\s+COLIS[ÃA]O/i,
+    codigo: '5',
+    camera: 'CAMERA COLISÃO',
+    tipoServico: 'MANUTENÇÃO CÂMERA COLISÃO',
+    equipamento: 'Camera'
+  },
+  {
+    assunto: /MANUTEN[CÇ][ÃA]O\s+C[ÂA]MERA\s+AUXILIAR/i,
+    codigo: '6',
+    camera: 'CAMERA AUXILIAR',
+    tipoServico: 'MANUTENÇÃO CÂMERA AUXILIAR',
+    equipamento: 'Camera'
+  },
+  {
+    assunto: /DVR\s*INOPERANTE/i,
+    codigo: '7',
+    camera: 'CAMERA',
+    tipoServico: 'DVR INOPERANTE',
+    equipamento: 'Camera'
+  },
+  {
+    assunto: /GPS\s*SEM\s*COMUNICA[CÇ][ÃA]O/i,
+    codigo: '8',
+    camera: 'TELEMETRIA',
+    tipoServico: 'GPS SEM COMUNICAÇÃO',
+    equipamento: 'Telemetria'
+  }
+];
+
 let ocrProcessando = false;
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -519,7 +580,7 @@ function localizarNumeroOS(linhas, indice, veiculo) {
 
     if (
       i !== indice &&
-      /(DVR\s*INOPERANTE|GPS\s*SEM\s*COMUNICA[CÇ][AÃ]O)/i.test(linha)
+      TIPOS_SERVICO.some(t => t.assunto.test(linha))
     ) {
       continue;
     }
@@ -571,27 +632,30 @@ function extrairDados(textoBruto) {
       dataAtual = matchData[1];
     }
 
-    const matchAssunto = linha.match(
-      /(DVR\s*INOPERANTE|GPS\s*SEM\s*COMUNICA[CÇ][AÃ]O)\s*[-–—]\s*(\d{5,6})\s*[-–—]\s*([A-Z]{2,3})/i
-    );
+    // Procura qual dos 8 tipos casa nesta linha + veículo + filial
+    let tipoEncontrado = null;
+    let matchVeiculo = null;
 
-    if (!matchAssunto) {
+    for (const tipo of TIPOS_SERVICO) {
+      const fullRegex = new RegExp(
+        tipo.assunto.source +
+        '\\s*[-–—]\\s*(\\d{5,6})\\s*[-–—]\\s*([A-Z]{2,3})\\b',
+        'i'
+      );
+      const m = linha.match(fullRegex);
+      if (m) {
+        tipoEncontrado = tipo;
+        matchVeiculo = m;
+        break;
+      }
+    }
+
+    if (!tipoEncontrado) {
       continue;
     }
 
-    const tipoBruto = matchAssunto[1].toUpperCase();
-    const veiculo = matchAssunto[2];
-    const filial = matchAssunto[3];
-
-    let tipoServico = 'DVR INOPERANTE';
-    let codigo = '7';
-    let camera = 'CAMERA';
-
-    if (tipoBruto.includes('GPS')) {
-      tipoServico = 'GPS SEM COMUNICAÇÃO';
-      codigo = '8';
-      camera = 'TELEMETRIA';
-    }
+    const veiculo = matchVeiculo[1];
+    const filial  = matchVeiculo[2];
 
     const osFinal = localizarNumeroOS(linhas, i, veiculo);
 
@@ -600,9 +664,9 @@ function extrairDados(textoBruto) {
       veiculo,
       os: osFinal,
       filial,
-      camera,
-      codigo,
-      tipoServico
+      camera: tipoEncontrado.camera,
+      codigo: tipoEncontrado.codigo,
+      tipoServico: tipoEncontrado.tipoServico
     });
   }
 
@@ -616,6 +680,17 @@ function gerarTSV(chamados) {
 }
 
 /* ===================== NOVO CARD: COPY POR FILIAL ===================== */
+
+function equipamentoDoChamado(c) {
+  const tipo = c.tipoServico || '';
+  if (tipo.includes('GPS'))            return 'Telemetria';
+  if (/FADIGA/i.test(tipo))            return 'Camera Fadiga';
+  if (/COLIS[ÃA]O/i.test(tipo))        return 'Camera Colisão';
+  if (/AUXILIAR/i.test(tipo))          return 'Camera Auxiliar';
+  if (/DVR/i.test(tipo))               return 'Camera';
+  if (c.camera === 'TELEMETRIA')       return 'Telemetria';
+  return 'Camera';
+}
 
 function renderCopysFilial(chamados) {
   const container = document.getElementById('ocr-copys-filial');
@@ -641,10 +716,10 @@ function renderCopysFilial(chamados) {
   for (const filial of filiais) {
     const div = document.createElement('div');
     div.className = 'copy-bloco';
-    
+
     const header = document.createElement('div');
     header.className = 'copy-header';
-    
+
     const title = document.createElement('span');
     title.className = 'copy-filial';
     title.textContent = `Filial ${filial} (${grupos[filial].length})`;
@@ -653,19 +728,12 @@ function renderCopysFilial(chamados) {
     const btn = document.createElement('button');
     btn.className = 'btn btn-pequeno';
     btn.textContent = 'Copiar';
-    
-    // Formata a string: Veiculo; Filial; Equipamento (Problema); O.S.
+
+    // Formata a string: Veiculo; O.S.; Filial; Problema; Equipamento
     const texto = grupos[filial].map(c => {
-      // Define se é Camera (DVR) ou Telemetria (GPS)
-      const equipamento = c.tipoServico.includes('GPS') ? 'Telemetria' : 'Camera';
-      
-      // Define o texto do problema com o acento correto
-      const problema = c.tipoServico.includes('GPS') 
-        ? 'GPS SEM COMUNICAÇÃO' 
-        : 'DVR INOPERANTE';
-      
-      // Se a O.S. não foi encontrada, usa 'S/N'
-      const os = c.os || 'S/N';
+      const equipamento = equipamentoDoChamado(c);
+      const problema    = c.tipoServico; // já vem com acento correto
+      const os          = c.os || 'S/N';
 
       return `${c.veiculo}; ${os}; ${c.filial}; ${problema}; ${equipamento}`;
     }).join('\n');
