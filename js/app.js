@@ -91,6 +91,103 @@ if (btnSalvarInsumos) {
   });
 }
 
+/* ===================== LAYOUT E PLANILHA ===================== */
+
+// 1. Transformar Texto em Tabela Visual
+function togglePlanilha(btn, idTextarea) {
+  const textarea = document.getElementById(idTextarea);
+  const divPreview = document.getElementById('view-' + idTextarea);
+  
+  if (divPreview.classList.contains('hidden')) {
+    // Mudar para modo Planilha
+    const texto = textarea.value.trim();
+    if (!texto) {
+      alert('Não há dados para visualizar.');
+      return;
+    }
+
+    const linhas = texto.split('\n').map(l => l.split('\t'));
+    let html = '<table>';
+
+    linhas.forEach((cols, index) => {
+      html += '<tr>';
+      // Se for a primeira linha, assume que é cabeçalho (th)
+      const tag = index === 0 ? 'th' : 'td';
+      cols.forEach(col => {
+        html += `<${tag}>${col.trim()}</${tag}>`;
+      });
+      html += '</tr>';
+    });
+    html += '</table>';
+
+    divPreview.innerHTML = html;
+    divPreview.classList.remove('hidden');
+    textarea.classList.add('hidden');
+    btn.innerHTML = '📝 Texto';
+  } else {
+    // Voltar para modo Texto
+    divPreview.classList.add('hidden');
+    textarea.classList.remove('hidden');
+    btn.innerHTML = '📊 Planilha';
+  }
+}
+
+// 2. Arrastar e Soltar (Drag & Drop)
+document.addEventListener("DOMContentLoaded", () => {
+  const grid = document.getElementById('insumos-grid');
+  if (!grid) return;
+
+  let draggedItem = null;
+
+  const cards = document.querySelectorAll('.insumo-card');
+  
+  cards.forEach(card => {
+    card.addEventListener('dragstart', (e) => {
+      draggedItem = card;
+      setTimeout(() => card.classList.add('dragging'), 0);
+    });
+
+    card.addEventListener('dragend', () => {
+      setTimeout(() => {
+        draggedItem.classList.remove('dragging');
+        draggedItem = null;
+      }, 0);
+    });
+
+    card.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      const afterElement = getDragAfterElement(grid, e.clientX, e.clientY);
+      if (afterElement == null) {
+        grid.appendChild(draggedItem);
+      } else {
+        grid.insertBefore(draggedItem, afterElement);
+      }
+    });
+  });
+
+  function getDragAfterElement(container, x, y) {
+    // Encontra todos os cards exceto o que está sendo arrastado
+    const draggableElements = [...container.querySelectorAll('.insumo-card:not(.dragging)')];
+    
+    // Lógica para descobrir onde soltar baseado na posição do mouse
+    return draggableElements.reduce((closest, child) => {
+      const box = child.getBoundingClientRect();
+      // Calcula distância do centro do card até o mouse
+      const offsetX = x - box.left - box.width / 2;
+      const offsetY = y - box.top - box.height / 2;
+      
+      // Junta as distâncias para saber qual está mais perto
+      const offset = Math.abs(offsetX) + Math.abs(offsetY);
+
+      if (offset < closest.offset) {
+        return { offset: offset, element: child };
+      } else {
+        return closest;
+      }
+    }, { offset: Number.POSITIVE_INFINITY }).element;
+  }
+});
+
 /* ===================== PROCESSAMENTO ===================== */
 function limparResultado(tipo) {
   const box = document.getElementById('result-' + tipo);
