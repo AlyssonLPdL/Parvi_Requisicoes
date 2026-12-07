@@ -825,24 +825,26 @@ table.tabela tr.linha-removida td.motivo {
 .insumos-grid {
   display: flex;
   flex-wrap: wrap;
-  gap: 20px;
+  gap: 24px; /* Aumentei o gap para dar mais respiro */
   align-items: flex-start;
+  justify-content: flex-start;
 }
 
 .insumo-card {
-  flex: 1 1 450px; /* Largura base de 450px, mas flexível */
+  flex: 0 0 450px; /* Tamanho fixo inicial de 450px, sem esticar */
   padding: 0;
-  overflow: hidden;
+  overflow: hidden; /* Essencial para o resize funcionar */
   display: flex;
   flex-direction: column;
-  resize: both; /* PERMITE REDIMENSIONAR A LARGURA E ALTURA */
-  min-width: 300px;
-  min-height: 250px;
+  resize: both; /* Permite redimensionar */
+  min-width: 320px;
   max-width: 100%;
+  min-height: 280px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   box-shadow: var(--shadow-sm);
+  position: relative; /* Para manter a alça de resize visível */
 }
 
 /* Efeito visual ao arrastar */
@@ -931,7 +933,8 @@ table.tabela tr.linha-removida td.motivo {
   flex: 1;
   display: flex;
   flex-direction: column;
-  min-height: 0; /* Importante para o resize funcionar dentro do flex */
+  min-height: 0; 
+  height: 100%; /* Força a ocupar o espaço restante do card */
 }
 
 .insumo-corpo textarea {
@@ -940,8 +943,8 @@ table.tabela tr.linha-removida td.motivo {
   height: 100%;
   border: none;
   border-radius: 0;
-  min-height: 150px;
-  resize: none; /* Desativa o resize nativo do textarea para usar o do card */
+  min-height: 200px;
+  resize: none; 
   background: #fff;
 }
 
@@ -954,7 +957,7 @@ table.tabela tr.linha-removida td.motivo {
   flex: 1;
   width: 100%;
   height: 100%;
-  overflow: auto;
+  overflow: auto; /* Impede que a tabela vaze e estique o card */
   background: #fff;
 }
 
@@ -962,6 +965,7 @@ table.tabela tr.linha-removida td.motivo {
   width: 100%;
   border-collapse: collapse;
   font-size: 12px;
+  min-width: max-content; /* Força a tabela a ter o tamanho mínimo das colunas */
 }
 
 .tabela-preview th, .tabela-preview td {
