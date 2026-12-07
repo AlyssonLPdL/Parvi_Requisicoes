@@ -53,47 +53,8 @@ function renderInsumos() {
   }
 }
 
-// O botão "Salvar Tudo" agora chama a função global
-const btnSalvarTodos = document.getElementById('btn-salvar-todos');
-if (btnSalvarTodos) {
-  btnSalvarTodos.addEventListener('click', () => {
-    const aloc = document.getElementById('txt-alocacao').value;
-    const ret  = document.getElementById('txt-retidos').value;
-    const mot  = document.getElementById('txt-motoristas').value;
-    const vend = document.getElementById('txt-vendidos').value;
-    
-    salvarInsumos(aloc, ret, mot, vend); // Função original que salva todos de uma vez
-    
-    const st = document.getElementById('status-insumos'); // Se tiver um span de status
-    if(st) {
-       st.textContent = 'Todos salvos em ' + new Date().toLocaleString('pt-BR');
-       setTimeout(() => { st.textContent = ''; }, 4000);
-    }
-    renderInsumos();
-    alert('Todos os insumos foram salvos com sucesso!');
-  });
-}
-
-const btnSalvarInsumos = document.getElementById('btn-salvar-insumos');
-if (btnSalvarInsumos) {
-  btnSalvarInsumos.addEventListener('click', () => {
-    const aloc = document.getElementById('txt-alocacao').value;
-    const ret  = document.getElementById('txt-retidos').value;
-    const mot  = document.getElementById('txt-motoristas') ? document.getElementById('txt-motoristas').value : '';
-    const vend = document.getElementById('txt-vendidos') ? document.getElementById('txt-vendidos').value : '';
-    
-    salvarInsumos(aloc, ret, mot, vend);
-    
-    const st = document.getElementById('status-insumos');
-    st.textContent = 'Salvos em ' + new Date().toLocaleString('pt-BR');
-    setTimeout(() => { st.textContent = ''; }, 4000);
-    renderInsumos();
-  });
-}
-
 /* ===================== LAYOUT E PLANILHA ===================== */
 
-// 1. Transformar Texto em Tabela Visual
 function togglePlanilha(btn, idTextarea) {
   const textarea = document.getElementById(idTextarea);
   const divPreview = document.getElementById('view-' + idTextarea);
@@ -123,116 +84,6 @@ function togglePlanilha(btn, idTextarea) {
   }
 }
 
-// 2. Inicialização do Drag & Drop e Resize
-document.addEventListener("DOMContentLoaded", () => {
-  const grid = document.getElementById('insumos-grid');
-  if (!grid) return;
-
-  let draggedItem = null;
-
-  // --- CONFIGURAÇÃO DO ARRASTE ---
-  const cards = document.querySelectorAll('.insumo-card');
-  cards.forEach(card => {
-    // O card só pode ser arrastado se o clique começar no ícone (☰)
-    card.setAttribute('draggable', 'false');
-    const dragIcon = card.querySelector('.drag-icon');
-    
-    if (dragIcon) {
-      dragIcon.setAttribute('draggable', 'true');
-      
-      dragIcon.addEventListener('dragstart', (e) => {
-        draggedItem = card;
-        setTimeout(() => card.classList.add('dragging'), 0);
-      });
-
-      dragIcon.addEventListener('dragend', () => {
-        setTimeout(() => {
-          if(draggedItem) draggedItem.classList.remove('dragging');
-          draggedItem = null;
-        }, 0);
-      });
-    }
-
-    card.addEventListener('dragover', (e) => {
-      e.preventDefault();
-      if (!draggedItem) return;
-      
-      const afterElement = getDragAfterElement(grid, e.clientX, e.clientY);
-      if (afterElement == null) {
-        grid.appendChild(draggedItem);
-      } else {
-        grid.insertBefore(draggedItem, afterElement);
-      }
-    });
-  });
-
-  function getDragAfterElement(container, x, y) {
-    const draggableElements = [...container.querySelectorAll('.insumo-card:not(.dragging)')];
-    return draggableElements.reduce((closest, child) => {
-      const box = child.getBoundingClientRect();
-      const offsetX = x - box.left - box.width / 2;
-      const offsetY = y - box.top - box.height / 2;
-      const offset = Math.abs(offsetX) + Math.abs(offsetY);
-
-      if (offset < closest.offset) return { offset: offset, element: child };
-      else return closest;
-    }, { offset: Number.POSITIVE_INFINITY }).element;
-  }
-
-  // --- CONFIGURAÇÃO DO REDIMENSIONAMENTO (RESIZE) ---
-  const resizers = document.querySelectorAll('.resizer');
-  
-  resizers.forEach(resizer => {
-    resizer.addEventListener('mousedown', initResize);
-  });
-
-    function initResize(e) {
-    e.preventDefault();
-    e.stopPropagation();
-
-    const resizer = e.target;
-    const card = resizer.closest('.insumo-card');
-    
-    // getBoundingClientRect é mais preciso para tamanhos com borda
-    const startX = e.clientX;
-    const startY = e.clientY;
-    const startWidth = card.getBoundingClientRect().width;
-    const startHeight = card.getBoundingClientRect().height;
-
-    function doDrag(e) {
-      if (resizer.classList.contains('resizer-r') || resizer.classList.contains('resizer-br')) {
-        const newWidth = startWidth + (e.clientX - startX);
-        if (newWidth >= 300) { // Respeita o min-width de 300px
-          card.style.width = `${newWidth}px`;
-          card.style.maxWidth = 'none'; // Libera o crescimento
-        }
-      }
-      if (resizer.classList.contains('resizer-b') || resizer.classList.contains('resizer-br')) {
-        const newHeight = startHeight + (e.clientY - startY);
-        if (newHeight >= 200) { // Respeita o min-height de 200px
-          card.style.height = `${newHeight}px`;
-        }
-      }
-    }
-
-    function stopDrag() {
-      document.removeEventListener('mousemove', doDrag);
-      document.removeEventListener('mouseup', stopDrag);
-    }
-
-    document.addEventListener('mousemove', doDrag);
-    document.addEventListener('mouseup', stopDrag);
-  }
-
-/* ===================== PROCESSAMENTO ===================== */
-function limparResultado(tipo) {
-  const box = document.getElementById('result-' + tipo);
-  if (!box) return null;
-  box.innerHTML = '';
-  return box;
-}
-
-// Função para o botão "Salvar" de cada card individual
 function salvarInsumoIndividual(tipo) {
   const agora = Date.now();
   let key = '';
@@ -258,7 +109,6 @@ function salvarInsumoIndividual(tipo) {
   }
 }
 
-// Função para o botão "Salvar Tudo" no topo da tela
 function salvarTudoInsumos() {
   const aloc = document.getElementById('txt-alocacao').value;
   const ret  = document.getElementById('txt-retidos').value;
@@ -268,6 +118,14 @@ function salvarTudoInsumos() {
   salvarInsumos(aloc, ret, mot, vend);
   renderInsumos();
   alert('Todos os insumos foram salvos!');
+}
+
+/* ===================== PROCESSAMENTO ===================== */
+function limparResultado(tipo) {
+  const box = document.getElementById('result-' + tipo);
+  if (!box) return null;
+  box.innerHTML = '';
+  return box;
 }
 
 function processar(tipo) {
@@ -313,13 +171,132 @@ function processar(tipo) {
   renderDownloads(box, resultados, tipo);
 }
 
-const btnGps = document.getElementById('btn-processar-gps');
-if (btnGps) btnGps.addEventListener('click', () => processar('gps'));
+/* ===================== DRAG & DROP E RESIZE ===================== */
+document.addEventListener("DOMContentLoaded", () => {
+  // 1. Botoes Processar
+  const btnGps = document.getElementById('btn-processar-gps');
+  if (btnGps) btnGps.addEventListener('click', () => processar('gps'));
 
-const btnDvr = document.getElementById('btn-processar-dvr');
-if (btnDvr) btnDvr.addEventListener('click', () => processar('dvr'));
+  const btnDvr = document.getElementById('btn-processar-dvr');
+  if (btnDvr) btnDvr.addEventListener('click', () => processar('dvr'));
 
-/* ===================== INICIALIZAÇÃO ===================== */
-document.addEventListener('DOMContentLoaded', () => {
+  // 2. Botoes Salvar
+  const btnSalvarTodos = document.getElementById('btn-salvar-todos');
+  if (btnSalvarTodos) {
+    btnSalvarTodos.addEventListener('click', () => {
+      const aloc = document.getElementById('txt-alocacao').value;
+      const ret  = document.getElementById('txt-retidos').value;
+      const mot  = document.getElementById('txt-motoristas').value;
+      const vend = document.getElementById('txt-vendidos').value;
+      
+      salvarInsumos(aloc, ret, mot, vend); 
+      
+      const st = document.getElementById('status-insumos'); 
+      if(st) {
+         st.textContent = 'Todos salvos em ' + new Date().toLocaleString('pt-BR');
+         setTimeout(() => { st.textContent = ''; }, 4000);
+      }
+      renderInsumos();
+      alert('Todos os insumos foram salvos com sucesso!');
+    });
+  }
+
+  // 3. Drag & Drop
+  const grid = document.getElementById('insumos-grid');
+  if (grid) {
+    let draggedItem = null;
+    const cards = document.querySelectorAll('.insumo-card');
+    
+    cards.forEach(card => {
+      card.setAttribute('draggable', 'false');
+      const dragIcon = card.querySelector('.drag-icon');
+      
+      if (dragIcon) {
+        dragIcon.setAttribute('draggable', 'true');
+        
+        dragIcon.addEventListener('dragstart', () => {
+          draggedItem = card;
+          setTimeout(() => card.classList.add('dragging'), 0);
+        });
+
+        dragIcon.addEventListener('dragend', () => {
+          setTimeout(() => {
+            if(draggedItem) draggedItem.classList.remove('dragging');
+            draggedItem = null;
+          }, 0);
+        });
+      }
+
+      card.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        if (!draggedItem) return;
+        
+        const afterElement = getDragAfterElement(grid, e.clientX, e.clientY);
+        if (afterElement == null) {
+          grid.appendChild(draggedItem);
+        } else {
+          grid.insertBefore(draggedItem, afterElement);
+        }
+      });
+    });
+
+    function getDragAfterElement(container, x, y) {
+      const draggableElements = [...container.querySelectorAll('.insumo-card:not(.dragging)')];
+      return draggableElements.reduce((closest, child) => {
+        const box = child.getBoundingClientRect();
+        const offsetX = x - box.left - box.width / 2;
+        const offsetY = y - box.top - box.height / 2;
+        const offset = Math.abs(offsetX) + Math.abs(offsetY);
+
+        if (offset < closest.offset) return { offset: offset, element: child };
+        else return closest;
+      }, { offset: Number.POSITIVE_INFINITY }).element;
+    }
+  }
+
+  // 4. Resize
+  const resizers = document.querySelectorAll('.resizer');
+  resizers.forEach(resizer => {
+    resizer.addEventListener('mousedown', initResize);
+  });
+
+  function initResize(e) {
+    e.preventDefault();
+    e.stopPropagation();
+
+    const resizer = e.target;
+    const card = resizer.closest('.insumo-card');
+    
+    const startX = e.clientX;
+    const startY = e.clientY;
+    const startWidth = card.getBoundingClientRect().width;
+    const startHeight = card.getBoundingClientRect().height;
+
+    function doDrag(e) {
+      if (resizer.classList.contains('resizer-r') || resizer.classList.contains('resizer-br')) {
+        const newWidth = startWidth + (e.clientX - startX);
+        if (newWidth >= 300) { 
+          card.style.width = `${newWidth}px`;
+          card.style.maxWidth = 'none'; 
+        }
+      }
+      if (resizer.classList.contains('resizer-b') || resizer.classList.contains('resizer-br')) {
+        const newHeight = startHeight + (e.clientY - startY);
+        if (newHeight >= 200) { 
+          card.style.height = `${newHeight}px`;
+        }
+      }
+    }
+
+    function stopDrag() {
+      document.removeEventListener('mousemove', doDrag);
+      document.removeEventListener('mouseup', stopDrag);
+    }
+
+    document.addEventListener('mousemove', doDrag);
+    document.addEventListener('mouseup', stopDrag);
+  }
+
+  // 5. Inicia a aba
   ativarAba('gps');
 });
