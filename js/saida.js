@@ -30,8 +30,7 @@ function textoCopy(grupo, tipo) {
   let t = MSG_BASE(tipo) + '\n\n';
   t += '🔧 ' + nomeEquipamento(tipo) + '\n\n';
   for (const v of grupo.veiculos) {
-    t += '• ' + v.veiculo + '\n';
-    t += v.tempoFormatado + '. Situação:\n';
+    t += v.veiculo + ' • ' + v.tempoFormatado + ' - Situação:\n';
   }
   return t.replace(/\n+$/, '');
 }
