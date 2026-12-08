@@ -31,7 +31,7 @@ function textoCopy(grupo, tipo) {
   t += '🔧 ' + nomeEquipamento(tipo) + '\n\n';
   for (const v of grupo.veiculos) {
     t += '• ' + v.veiculo + '\n';
-    t += v.tempoFormatado + '. Situação:\n\n';
+    t += v.tempoFormatado + '. Situação:\n';
   }
   return t.replace(/\n+$/, '');
 }
