@@ -17,10 +17,14 @@ function agruparPorFilial(resultados) {
     if (!mapa[r.filial]) mapa[r.filial] = [];
     mapa[r.filial].push(r);
   }
+  
   const saida = [];
   for (const f of ORDEM_FILIAIS) {
     if (mapa[f] && mapa[f].length) {
-      saida.push({ filial: f, veiculos: mapa[f] });
+      
+      const veiculosOrdenados = mapa[f].sort((a, b) => (a.horas || 0) - (b.horas || 0));
+      
+      saida.push({ filial: f, veiculos: veiculosOrdenados });
     }
   }
   return saida;
