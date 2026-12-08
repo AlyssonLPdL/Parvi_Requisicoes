@@ -139,25 +139,29 @@ function removerDoChecklist(index) {
 function desmobilizarVeiculo(item) {
   if (!confirm(`Deseja mover o veículo ${item.veiculo} para a lista de Desmobilizados?`)) return;
 
-  const elVendidos = document.getElementById('txt-vendidos');
-  if (!elVendidos) {
-    alert('O campo de Vendidos não foi encontrado. Verifique a aba Insumos.');
-    return;
-  }
-
-  let textoVendidos = elVendidos.value;
+  // 1. Pega o texto atual DIRETAMENTE do localStorage (que é a fonte da verdade)
+  const ins = carregarInsumos();
+  let textoVendidos = ins.vendidos.texto || '';
+  
   let linhas = textoVendidos.split('\n').map(l => l.trim()).filter(l => l !== '');
 
+  // 2. Verifica se o veículo já não está lá para não duplicar
   if (!linhas.includes(item.veiculo)) {
     linhas.push(item.veiculo);
     textoVendidos = linhas.join('\n');
-    elVendidos.value = textoVendidos;
-
+    
+    // 3. Salva a lista atualizada no localStorage
     const agora = Date.now();
     localStorage.setItem('gpsdvr_vendidos_v1', JSON.stringify({ texto: textoVendidos, ts: agora }));
+    
+    // 4. Atualiza a caixa de texto na tela de Insumos (caso você vá para lá)
+    const elVendidos = document.getElementById('txt-vendidos');
+    if (elVendidos) elVendidos.value = textoVendidos;
   }
 
+  // 5. Remove o veículo do Checklist
   removerDoChecklist(item.originalIndex);
+  
   setTimeout(() => alert(`Veículo ${item.veiculo} adicionado à lista de Vendidos/Desmob.`), 100);
 }
 
