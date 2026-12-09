@@ -166,11 +166,19 @@ function desmobilizarVeiculo(item) {
 }
 
 function abrirModal(item) {
-  const tipoStr = item.tipo.toUpperCase(); 
+  const tipoStr = item.tipo.toUpperCase(); // GPS ou DVR
   
-  const assunto = `${tipoStr} INOPERANTE - ${item.veiculo} - ${item.filial}`;
+  // Define o texto correto baseado no tipo
+  let statusInoperante = '';
+  if (item.tipo === 'gps') {
+    statusInoperante = 'SEM COMUNICAÇÃO';
+  } else {
+    statusInoperante = 'INOPERANTE';
+  }
+
+  const assunto = `${tipoStr} ${statusInoperante} - ${item.veiculo} - ${item.filial}`;
   const numOrdem = item.veiculo;
-  const mensagem = `${tipoStr} INOPERANTE A ${item.tempo}`;
+  const mensagem = `${tipoStr} ${statusInoperante} A ${item.tempo}`;
 
   document.getElementById('modal-assunto').value = assunto;
   document.getElementById('modal-ordem').value = numOrdem;
