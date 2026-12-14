@@ -40,10 +40,14 @@ function agruparPorFilial(resultados) {
 function textoCopy(grupo, tipo) {
   let t = MSG_BASE(tipo) + '\n\n';
   t += '🔧 ' + nomeEquipamento(tipo) + '\n\n';
+  t += '```\n';
   for (const v of grupo.veiculos) {
-    t += v.veiculo + ' • ' + v.tempoFormatado + ' - Situação:\n';
+    const veic = String(v.veiculo || '').padEnd(9, ' ');
+    const tempo = String(v.tempoFormatado || '').padEnd(17, ' ');
+    t += `${veic}${tempo}Situação:\n`;
   }
-  return t.replace(/\n+$/, '');
+  t += '```';
+  return t;
 }
 
 function renderCopys(container, resultados, tipo) {
