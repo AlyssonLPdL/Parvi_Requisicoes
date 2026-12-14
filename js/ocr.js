@@ -692,7 +692,7 @@ function extrairDados(textoBruto) {
 
 function gerarTSV(chamados) {
   return ordenarChamadosPorOS(chamados).map(c =>
-    `${c.data}\t${c.veiculo}\t${c.os || 'NÃO IDENTIFICADA'}\t${c.filial}\t${equipamentoDoChamado(c)}\t${c.codigo}`
+    `${c.data}\t${c.veiculo}\t${c.os || 'NÃO IDENTIFICADA'}\t${c.filial}\t${equipamentoDoChamado(c).toUpperCase()}\t${c.codigo}`
   ).join('\n');
 }
 
