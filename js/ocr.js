@@ -178,10 +178,11 @@ function adicionarAoHistorico(novosChamados) {
   let adicionou = false;
 
   for (const novo of novosChamados) {
-
     const chaveNovo = [novo.data, novo.veiculo, novo.filial, equipamentoDoChamado(novo), novo.tipoServico, novo.os || ''].join('|');
+    
+    // CORRIGIDO: usar equipamentoDoChamado(c) dos dois lados
     const jaExiste = historico.some(c =>
-      [c.data, c.veiculo, c.filial, c.camera, c.tipoServico, c.os || ''].join('|') === chaveNovo
+      [c.data, c.veiculo, c.filial, equipamentoDoChamado(c), c.tipoServico, c.os || ''].join('|') === chaveNovo
     );
 
     if (!jaExiste) {
