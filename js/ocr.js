@@ -162,7 +162,7 @@ function removerDuplicadosPorIdentidade(chamados) {
       String(c.data || ''),
       String(c.veiculo || ''),
       String(c.filial || ''),
-      String(c.camera || ''),
+      equipamentoDoChamado(c),
       String(c.tipoServico || ''),
       String(c.os || '')
     ].join('|');
@@ -179,7 +179,7 @@ function adicionarAoHistorico(novosChamados) {
 
   for (const novo of novosChamados) {
 
-    const chaveNovo = [novo.data, novo.veiculo, novo.filial, novo.camera, novo.tipoServico, novo.os || ''].join('|');
+    const chaveNovo = [novo.data, novo.veiculo, novo.filial, equipamentoDoChamado(novo), novo.tipoServico, novo.os || ''].join('|');
     const jaExiste = historico.some(c =>
       [c.data, c.veiculo, c.filial, c.camera, c.tipoServico, c.os || ''].join('|') === chaveNovo
     );
@@ -681,7 +681,7 @@ function extrairDados(textoBruto) {
       veiculo,
       os: osFinal,
       filial,
-      camera: tipoEncontrado.camera,
+      camera: null,
       codigo: tipoEncontrado.codigo,
       tipoServico: tipoEncontrado.tipoServico
     });
@@ -692,7 +692,7 @@ function extrairDados(textoBruto) {
 
 function gerarTSV(chamados) {
   return ordenarChamadosPorOS(chamados).map(c =>
-    `${c.data}\t${c.veiculo}\t${c.os || 'NÃO IDENTIFICADA'}\t${c.filial}\t${c.camera}\t${c.codigo}`
+    `${c.data}\t${c.veiculo}\t${c.os || 'NÃO IDENTIFICADA'}\t${c.filial}\t${equipamentoDoChamado(c)}\t${c.codigo}`
   ).join('\n');
 }
 
@@ -700,12 +700,9 @@ function gerarTSV(chamados) {
 
 function equipamentoDoChamado(c) {
   const tipo = c.tipoServico || '';
-  if (tipo.includes('GPS'))            return 'Telemetria';
-  if (/FADIGA/i.test(tipo))            return 'Camera Fadiga';
-  if (/COLIS[ÃA]O/i.test(tipo))        return 'Camera Colisão';
-  if (/AUXILIAR/i.test(tipo))          return 'Camera Auxiliar';
-  if (/DVR/i.test(tipo))               return 'Camera';
-  if (c.camera === 'TELEMETRIA')       return 'Telemetria';
+  if (tipo.includes('GPS'))       return 'Telemetria';
+  if (/DVR/i.test(tipo))          return 'Camera';
+  if (/C[ÂA]MERA/i.test(tipo))    return 'Camera';
   return 'Camera';
 }
 
