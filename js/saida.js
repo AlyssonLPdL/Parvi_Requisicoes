@@ -1,6 +1,13 @@
 'use strict';
 
-const MSG_BASE = tipo => 'Boa noite! Preciso saber, por gentileza, se os veículos abaixo estão rodando, retidos, vendidos ou desmobilizados. Se possível, preciso dessa informação ainda hoje — se não der, fico disponível até às 06:00 de amanhã. Cada veículo está com o ' + nomeEquipamento(tipo) + '. Basta copiar esta mensagem e responder ao lado de cada um.';
+function getSaudacao() {
+  const hora = new Date().getHours();
+  if (hora >= 5 && hora < 12) return 'Bom dia';
+  if (hora >= 12 && hora < 18) return 'Boa tarde';
+  return 'Boa noite';
+}
+
+const MSG_BASE = tipo => `${getSaudacao()}! Preciso saber, por gentileza, se os veículos abaixo estão rodando, retidos, vendidos ou desmobilizados. Se possível, preciso dessa informação ainda hoje — se não der, fico disponível até às 06:00 de amanhã. Cada veículo está com o ${nomeEquipamento(tipo)}. Basta copiar esta mensagem e responder ao lado de cada um.`;
 
 function nomeEquipamento(tipo) {
   if (tipo === 'gps') return 'GPS inoperante';
