@@ -10,6 +10,8 @@ function ativarAba(nome) {
   });
   if (nome === 'insumos') renderInsumos();
   if (nome === 'checklist') renderChecklist();
+  if (nome === 'dashboard') renderDashboard();
+  if (nome === 'checklist') { renderChecklist(); renderHistoricoExecucoes(); }
   if (nome === 'consultas') {
     const input = document.getElementById('input-busca');
     if(input) { input.value = ''; setTimeout(() => input.focus(), 100); }
@@ -169,6 +171,8 @@ function processar(tipo) {
   renderCopys(box, resultados, tipo); 
   renderTabela(box, resultados, tipo);
   renderDownloads(box, resultados, tipo);
+  registrarExecucao(tipo, resultados);
+  renderDashboard();
 }
 
 /* ===================== DRAG & DROP E RESIZE ===================== */
@@ -298,5 +302,5 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   // 5. Inicia a aba
-  ativarAba('gps');
+  ativarAba('dashboard');
 });
