@@ -13,37 +13,41 @@ function salvarHistoricoExecucoes(lista) {
   localStorage.setItem(LS_HIST_EXEC, JSON.stringify(lista.slice(0, MAX_HISTORICO)));
 }
 
-/**
- * Chamado em app.js depois de processar GPS/DVR.
- * resultados: array completo (aprovados + removidos)
- */
 function registrarExecucao(tipo, resultados) {
-  const aprovados = resultados.filter(r => r.aprovado);
-  const resumo = resumoRelatorio(resultados);
+  try {
+    const aprovados = resultados.filter(r => r.aprovado);
 
-  const entrada = {
-    id: Date.now(),
-    dataHora: new Date().toISOString(),
-    tipo: tipo, // 'gps' | 'dvr'
-    totalEntrada: resultados.length,
-    totalAprovados: aprovados.length,
-    porEtapa: {},
-    aprovados: aprovados.map(r => ({
-      veiculo: r.veiculo,
-      filial: r.filial,
+    // Conta remoções por etapa direto dos resultados (sem depender de resumoRelatorio)
+    const porEtapa = {};
+    for (const r of resultados) {
+      if (!r.aprovado && r.etapa) {
+        porEtapa[r.etapa] = (porEtapa[r.etapa] || 0) + 1;
+      }
+    }
+
+    const entrada = {
+      id: Date.now(),
+      dataHora: new Date().toISOString(),
       tipo: tipo,
-      tempo: r.tempoFormatado,
-      horas: r.horas || 0
-    }))
-  };
+      totalEntrada: resultados.length,
+      totalAprovados: aprovados.length,
+      porEtapa: porEtapa,
+      aprovados: aprovados.map(r => ({
+        veiculo: r.veiculo,
+        filial: r.filial,
+        tipo: tipo,
+        tempoFormatado: r.tempoFormatado,
+        tempo: r.tempoFormatado, // compatibilidade
+        horas: r.horas || 0
+      }))
+    };
 
-  for (const et of (resumo.sequencia || [])) {
-    entrada.porEtapa[et.nome] = et.removeu;
+    const lista = getHistoricoExecucoes();
+    lista.unshift(entrada);
+    salvarHistoricoExecucoes(lista);
+  } catch (err) {
+    console.error('Erro ao registrar execução no histórico:', err);
   }
-
-  const lista = getHistoricoExecucoes();
-  lista.unshift(entrada); // mais recente primeiro
-  salvarHistoricoExecucoes(lista);
 }
 
 function limparHistoricoExecucoes() {
@@ -94,7 +98,6 @@ function renderHistoricoExecucoes() {
 
     card.appendChild(head);
 
-    // Detalhe por etapa
     const etapas = Object.entries(exec.porEtapa || {}).filter(([, v]) => v > 0);
     if (etapas.length) {
       const detalhe = document.createElement('div');
@@ -119,8 +122,16 @@ function reenviarAoChecklist(idExec) {
 
   if (!confirm(`Adicionar ${qtd} veículo(s) aprovado(s) ao Checklist? Duplicados serão ignorados.`)) return;
 
-  // Reutiliza adicionarAoChecklist (já ignora duplicados por veículo)
-  adicionarAoChecklist(exec.aprovados, exec.tipo);
+  // Garante que cada item tenha tempoFormatado (formato esperado por adicionarAoChecklist)
+  const veiculosParaChecklist = exec.aprovados.map(a => ({
+    veiculo: a.veiculo,
+    filial: a.filial,
+    tipo: a.tipo || exec.tipo,
+    tempoFormatado: a.tempoFormatado || a.tempo,
+    horas: a.horas || 0
+  }));
+
+  adicionarAoChecklist(veiculosParaChecklist, exec.tipo);
   renderChecklist();
   alert(`${qtd} veículo(s) reenviado(s) ao Checklist.`);
 }
