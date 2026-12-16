@@ -108,10 +108,8 @@ function textoCopy(grupo, tipo) {
 
 /* ===================== COPIAR TEXTO ===================== */
 
-
-function copiarTexto(texto) {
+function copiarParaClipboard(texto) {
   return new Promise((resolve, reject) => {
-    // Método principal
     if (navigator.clipboard && window.isSecureContext) {
       navigator.clipboard.writeText(texto)
         .then(() => resolve(true))
@@ -120,39 +118,6 @@ function copiarTexto(texto) {
       copiarAlternativo(texto, resolve, reject);
     }
   });
-}
-
-function copiarAlternativo(texto, resolve, reject) {
-  const ta = document.createElement('textarea');
-
-  ta.value = texto;
-  ta.readOnly = true;
-
-  ta.style.position = 'fixed';
-  ta.style.left = '-9999px';
-  ta.style.top = '0';
-  ta.style.opacity = '0';
-
-  document.body.appendChild(ta);
-
-  ta.focus();
-  ta.select();
-  ta.setSelectionRange(0, ta.value.length);
-
-  try {
-    const sucesso = document.execCommand('copy');
-
-    document.body.removeChild(ta);
-
-    if (sucesso) {
-      resolve(true);
-    } else {
-      reject(new Error('Falha ao copiar.'));
-    }
-  } catch (e) {
-    document.body.removeChild(ta);
-    reject(e);
-  }
 }
 
 /* ===================== RENDERIZAR COPYS ===================== */
