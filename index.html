@@ -3,17 +3,19 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>GPS/DVR Inoperante</title>
+  <meta name="theme-color" content="#040816">
+  <meta name="description" content="Centro de operações para análise de GPS e DVR inoperantes, checklist, OCR e insumos.">
+  <title>Frota Ops · GPS/DVR Inoperante</title>
   <link rel="stylesheet" href="css/estilo.css">
   <!-- Tesseract.js para OCR no navegador -->
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 </head>
 <body>
   <div class="app">
-    <!-- ========== SIDEBAR ========== -->
-    <aside class="sidebar">
+    <!-- ========== BARRA SUPERIOR ========== -->
+    <header class="topbar">
       <div class="brand">
-        <div class="brand-mark">
+        <div class="brand-mark" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 22s-8-7.5-8-14a8 8 0 1 1 16 0c0 6.5-8 14-8 14z"/>
             <circle cx="12" cy="8" r="2.5"/>
@@ -25,8 +27,27 @@
         </div>
       </div>
 
-      <nav class="nav" role="tablist">
-        <div class="nav-section">Análise</div>
+      <div class="topbar-signals" aria-label="Critérios de análise">
+        <span class="signal-chip"><span class="signal-dot signal-gps"></span>GPS sem comunicação · +60h</span>
+        <span class="signal-chip"><span class="signal-dot signal-dvr"></span>DVR sem gravação · +12h</span>
+      </div>
+
+      <div class="topbar-actions">
+        <button class="topbar-action" type="button" onclick="ativarAba('consultas')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <span>Consultar</span>
+        </button>
+        <div class="sidebar-status topbar-status">
+          <span class="dot" aria-hidden="true"></span>
+          <span>Sistema operacional</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- ========== NAVEGAÇÃO POR MÓDULOS ========== -->
+    <nav class="module-dock" role="tablist" aria-label="Módulos do sistema">
+      <div class="nav-group">
+        <span class="nav-section">Análise</span>
         <button class="tab" data-tab="dashboard" role="tab">
           <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
           <span>Dashboard</span>
@@ -43,8 +64,10 @@
           <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
           <span>Checklist</span>
         </button>
-        
-        <div class="nav-section">Validação</div>
+      </div>
+
+      <div class="nav-group">
+        <span class="nav-section">Validação</span>
         <button class="tab" data-tab="ocr" role="tab">
           <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></svg>
           <span>OCR Chamados</span>
@@ -53,175 +76,241 @@
           <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
           <span>Consultas</span>
         </button>
+      </div>
 
-        <div class="nav-section">Configuração</div>
+      <div class="nav-group">
+        <span class="nav-section">Configuração</span>
         <button class="tab" data-tab="insumos" role="tab">
           <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
           <span>Insumos</span>
         </button>
-      </nav>
-    </aside>
+      </div>
+    </nav>
 
-    <!-- ========== MAIN ========== -->
+    <!-- ========== CONTEÚDO ========== -->
     <main class="conteudo">
       <!-- DASHBOARD -->
       <section id="painel-dashboard" class="painel" hidden>
-        <div class="page-header">
+        <div class="page-hero">
           <div class="page-header-text">
+            <span class="eyebrow">Visão operacional</span>
             <h1>Dashboard</h1>
-            <p>Visão geral da última análise, do checklist e dos insumos</p>
+            <p>Última análise, checklist e saúde dos insumos em um único painel de comando.</p>
+          </div>
+          <div class="hero-meta">
+            <div class="hero-stat"><strong>Tempo real</strong><span>dados locais</span></div>
+            <div class="hero-stat"><strong>7 dias</strong><span>validade dos insumos</span></div>
           </div>
         </div>
-        <div id="dashboard-conteudo" class="workspace"></div>
+        <div id="dashboard-conteudo" class="workspace dashboard-bento"></div>
       </section>
+
       <!-- GPS -->
       <section id="painel-gps" class="painel" hidden>
-        <!-- Conteúdo do GPS mantido igual -->
-        <div class="page-header">
+        <div class="page-hero hero-gps">
           <div class="page-header-text">
+            <span class="eyebrow">Análise de comunicação</span>
             <h1>GPS Inoperante</h1>
-            <p>Veículos sem comunicação há mais de 60 horas</p>
+            <p>Veículos sem comunicação há mais de 60 horas, cruzados com chamados e insumos.</p>
+          </div>
+          <div class="hero-meta">
+            <div class="hero-stat"><strong>+60h</strong><span>critério de entrada</span></div>
+            <div class="hero-stat"><strong>GPS</strong><span>fluxo de abertura</span></div>
           </div>
         </div>
-        <div class="workspace">
-          <div class="input-grid">
-            <div class="input-card">
-              <div class="input-head">
-                <span class="step">01</span>
-                <div class="input-titles"><h2>Veículos GPS</h2></div>
+
+        <div class="workflow-layout">
+          <aside class="process-rail" aria-label="Etapas do processamento GPS">
+            <span class="rail-title">Fluxo GPS</span>
+            <ol class="rail-steps">
+              <li><span>01</span><div><strong>Importar veículos</strong><small>Cole a relação sem comunicação</small></div></li>
+              <li><span>02</span><div><strong>Cruzar chamados</strong><small>Evite O.S. duplicadas</small></div></li>
+              <li><span>03</span><div><strong>Processar</strong><small>Gere resumo, textos e relatório</small></div></li>
+            </ol>
+            <p class="rail-note">Os aprovados entram automaticamente no checklist de abertura.</p>
+          </aside>
+
+          <div class="workflow-main">
+            <div class="input-grid">
+              <div class="input-card source-card">
+                <div class="input-head">
+                  <span class="step">01</span>
+                  <div class="input-titles"><h2>Veículos GPS</h2><p>Relação de veículos sem comunicação</p></div>
+                  <span class="source-tag">Entrada</span>
+                </div>
+                <textarea id="veic-gps" rows="10" spellcheck="false" placeholder="Cole aqui os veículos GPS..."></textarea>
               </div>
-              <textarea id="veic-gps" rows="10" spellcheck="false"></textarea>
-            </div>
-            <div class="input-card">
-              <div class="input-head">
-                <span class="step">02</span>
-                <div class="input-titles"><h2>Chamados abertos</h2></div>
+              <div class="input-card source-card">
+                <div class="input-head">
+                  <span class="step">02</span>
+                  <div class="input-titles"><h2>Chamados abertos</h2><p>O.S. existentes para evitar duplicidade</p></div>
+                  <span class="source-tag">Cruzamento</span>
+                </div>
+                <textarea id="cham-gps" rows="10" spellcheck="false" placeholder="Cole aqui os chamados abertos..."></textarea>
               </div>
-              <textarea id="cham-gps" rows="10" spellcheck="false"></textarea>
             </div>
+            <div class="action-bar command-bar">
+              <div class="command-copy"><strong>Pronto para analisar?</strong><span>Confira as duas fontes e execute o cruzamento.</span></div>
+              <button id="btn-processar-gps" class="btn-primario">Processar GPS <span aria-hidden="true">→</span></button>
+            </div>
+            <div id="result-gps" class="resultado"></div>
           </div>
-          <div class="action-bar">
-            <button id="btn-processar-gps" class="btn-primario">Processar GPS</button>
-          </div>
-          <div id="result-gps" class="resultado"></div>
         </div>
       </section>
 
       <!-- DVR -->
       <section id="painel-dvr" class="painel" hidden>
-        <!-- Conteúdo do DVR mantido igual -->
-        <div class="page-header">
+        <div class="page-hero hero-dvr">
           <div class="page-header-text">
+            <span class="eyebrow">Análise de gravação</span>
             <h1>DVR Inoperante</h1>
-            <p>Veículos sem gravação há mais de 12 horas</p>
+            <p>Veículos sem gravação há mais de 12 horas, cruzados com chamados e insumos.</p>
+          </div>
+          <div class="hero-meta">
+            <div class="hero-stat"><strong>+12h</strong><span>critério de entrada</span></div>
+            <div class="hero-stat"><strong>DVR</strong><span>fluxo de abertura</span></div>
           </div>
         </div>
-        <div class="workspace">
-          <div class="input-grid">
-            <div class="input-card">
-              <div class="input-head">
-                <span class="step">01</span>
-                <div class="input-titles"><h2>Veículos DVR</h2></div>
+
+        <div class="workflow-layout">
+          <aside class="process-rail" aria-label="Etapas do processamento DVR">
+            <span class="rail-title">Fluxo DVR</span>
+            <ol class="rail-steps">
+              <li><span>01</span><div><strong>Importar veículos</strong><small>Cole a relação sem gravação</small></div></li>
+              <li><span>02</span><div><strong>Cruzar chamados</strong><small>Evite O.S. duplicadas</small></div></li>
+              <li><span>03</span><div><strong>Processar</strong><small>Gere resumo, textos e relatório</small></div></li>
+            </ol>
+            <p class="rail-note">Os aprovados entram automaticamente no checklist de abertura.</p>
+          </aside>
+
+          <div class="workflow-main">
+            <div class="input-grid">
+              <div class="input-card source-card">
+                <div class="input-head">
+                  <span class="step">01</span>
+                  <div class="input-titles"><h2>Veículos DVR</h2><p>Relação de veículos sem gravação</p></div>
+                  <span class="source-tag">Entrada</span>
+                </div>
+                <textarea id="veic-dvr" rows="10" spellcheck="false" placeholder="Cole aqui os veículos DVR..."></textarea>
               </div>
-              <textarea id="veic-dvr" rows="10" spellcheck="false"></textarea>
-            </div>
-            <div class="input-card">
-              <div class="input-head">
-                <span class="step">02</span>
-                <div class="input-titles"><h2>Chamados abertos</h2></div>
+              <div class="input-card source-card">
+                <div class="input-head">
+                  <span class="step">02</span>
+                  <div class="input-titles"><h2>Chamados abertos</h2><p>O.S. existentes para evitar duplicidade</p></div>
+                  <span class="source-tag">Cruzamento</span>
+                </div>
+                <textarea id="cham-dvr" rows="10" spellcheck="false" placeholder="Cole aqui os chamados abertos..."></textarea>
               </div>
-              <textarea id="cham-dvr" rows="10" spellcheck="false"></textarea>
             </div>
+            <div class="action-bar command-bar">
+              <div class="command-copy"><strong>Pronto para analisar?</strong><span>Confira as duas fontes e execute o cruzamento.</span></div>
+              <button id="btn-processar-dvr" class="btn-primario">Processar DVR <span aria-hidden="true">→</span></button>
+            </div>
+            <div id="result-dvr" class="resultado"></div>
           </div>
-          <div class="action-bar">
-            <button id="btn-processar-dvr" class="btn-primario">Processar DVR</button>
-          </div>
-          <div id="result-dvr" class="resultado"></div>
         </div>
       </section>
 
       <!-- OCR CHAMADOS -->
       <section id="painel-ocr" class="painel" hidden>
-        <div class="page-header">
+        <div class="page-hero">
           <div class="page-header-text">
-            <h1>Leitor de Chamados (OCR)</h1>
-            <p>Cole (Ctrl+V) ou arraste o print da tela. O texto será formatado e ordenado pela O.S.</p>
+            <span class="eyebrow">Validação inteligente</span>
+            <h1>Leitor de Chamados</h1>
+            <p>Cole ou arraste o print da tela. O OCR formata, ordena pela O.S. e separa os textos por filial.</p>
           </div>
           <div class="page-header-meta">
-            <span class="pill pill-info">Formatador Automático</span>
+            <span class="pill pill-info">OCR automático</span>
           </div>
         </div>
 
-        <div class="workspace">
-          <div class="input-card" style="align-items: center; text-align: center; padding: 40px;">
-            <div id="ocr-dropzone" class="dropzone">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 48px; height: 48px; color: var(--primary); margin-bottom: 12px;">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>
-              </svg>
-              <h2>Cole a imagem aqui (Ctrl+V)</h2>
-              <p>Ou clique para escolher um arquivo</p>
-              <input type="file" id="ocr-file-input" accept="image/*" hidden>
+        <div class="ocr-layout">
+          <div class="ocr-capture">
+            <div class="input-card ocr-drop-card">
+              <div id="ocr-dropzone" class="dropzone">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>
+                </svg>
+                <h2>Cole a imagem aqui</h2>
+                <p>Use Ctrl+V, arraste o print ou clique para escolher um arquivo</p>
+                <span class="dropzone-key">CTRL + V</span>
+                <input type="file" id="ocr-file-input" accept="image/*" hidden>
+              </div>
+            </div>
+            <div id="ocr-status" class="status hidden"></div>
+            <div class="ocr-guide">
+              <strong>Como funciona</strong>
+              <ol>
+                <li>Cole um ou vários prints em sequência.</li>
+                <li>Confira o TSV e a mensagem acumulada.</li>
+                <li>Copie os textos separados por filial.</li>
+              </ol>
             </div>
           </div>
 
-          <div id="ocr-status" class="status hidden" style="text-align: center; margin-bottom: 20px;"></div>
-
-          <div id="ocr-resultado" class="hidden">
-            <div class="input-card mb-2">
-              <div class="input-head">
-                <span class="step">✓</span>
-                <div class="input-titles">
-                  <h2>Dados para Excel (TSV)</h2>
-                  <p>Copie e cole no Excel</p>
-                </div>
-              </div>
-              <textarea id="ocr-output" rows="8" spellcheck="false"></textarea>
-              <button class="btn mt-2" onclick="copiarTexto('ocr-output', event)">Copiar TSV</button>
+          <div class="ocr-output-column">
+            <div class="ocr-empty">
+              <span class="ocr-empty-mark" aria-hidden="true">OCR</span>
+              <h2>Os resultados aparecem aqui</h2>
+              <p>Dados para Excel, mensagem acumulada e copys por filial serão organizados nesta coluna.</p>
             </div>
 
-            <div class="input-card">
-              <div class="input-head" style="justify-content: space-between; align-items: center; width: 100%;">
-                <div style="display: flex; gap: 14px; align-items: flex-start;">
-                  <span class="step">✉️</span>
+            <div id="ocr-resultado" class="hidden">
+              <div class="input-card">
+                <div class="input-head">
+                  <span class="step">✓</span>
                   <div class="input-titles">
-                    <h2>Mensagem Acumulada</h2>
-                    <p>Chamados lidos nesta sessão (sem duplicatas)</p>
+                    <h2>Dados para Excel (TSV)</h2>
+                    <p>Copie e cole diretamente na planilha</p>
                   </div>
                 </div>
-                <button class="btn" onclick="limparHistoricoOCR()">Limpar Histórico</button>
+                <textarea id="ocr-output" rows="8" spellcheck="false"></textarea>
+                <button class="btn" onclick="copiarTexto('ocr-output', event)">Copiar TSV</button>
               </div>
-              <textarea id="ocr-mensagem" rows="12" spellcheck="false" style="background: var(--surface-alt);"></textarea>
-              <button class="btn mt-2" onclick="copiarTexto('ocr-mensagem', event)">Copiar Mensagem</button>
-            </div>
 
-            <div class="input-card mb-2">
-              <div class="input-head">
-                <span class="step">📋</span>
-                <div class="input-titles">
-                  <h2>Copys por Filial (Lote)</h2>
-                  <p>Separe os chamados por filial para colar no sistema</p>
+              <div class="input-card">
+                <div class="card-toolbar">
+                  <div class="input-head">
+                    <span class="step">✉</span>
+                    <div class="input-titles">
+                      <h2>Mensagem acumulada</h2>
+                      <p>Chamados lidos nesta sessão, sem duplicatas</p>
+                    </div>
+                  </div>
+                  <button class="btn" onclick="limparHistoricoOCR()">Limpar histórico</button>
                 </div>
+                <textarea id="ocr-mensagem" rows="12" spellcheck="false"></textarea>
+                <button class="btn" onclick="copiarTexto('ocr-mensagem', event)">Copiar mensagem</button>
               </div>
-              <div id="ocr-copys-filial"></div>
+
+              <div class="input-card">
+                <div class="input-head">
+                  <span class="step">▦</span>
+                  <div class="input-titles">
+                    <h2>Copys por filial</h2>
+                    <p>Textos separados para colar no sistema</p>
+                  </div>
+                </div>
+                <div id="ocr-copys-filial"></div>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-                        <!-- INSUMOS -->
+      <!-- INSUMOS -->
       <section id="painel-insumos" class="painel" hidden>
-        <div class="page-header">
+        <div class="page-hero">
           <div class="page-header-text">
+            <span class="eyebrow">Base de cruzamento</span>
             <h1>Gestão de Insumos</h1>
-            <p>Bases de dados para cruzamento. Arraste pelo ícone ☰ para reorganizar, puxe as bordas para redimensionar.</p>
+            <p>Arraste pelo ícone ☰ para reorganizar os painéis e puxe as bordas para redimensionar.</p>
           </div>
-          <button id="btn-salvar-todos" class="btn btn-primario" onclick="salvarTudoInsumos()">Salvar Tudo</button>
+          <button id="btn-salvar-todos" class="btn-primario" onclick="salvarTudoInsumos()">Salvar tudo</button>
         </div>
         <div id="alarme-insumos" class="alarme hidden"></div>
-        
+
         <div class="insumos-grid" id="insumos-grid">
-          
-          <!-- Card Alocação -->
           <div class="input-card insumo-card">
             <div class="insumo-header">
               <div class="input-head">
@@ -238,13 +327,9 @@
               <textarea id="txt-alocacao" rows="10" spellcheck="false" placeholder="Cole a planilha de alocação..."></textarea>
               <div class="tabela-preview hidden" id="view-txt-alocacao"></div>
             </div>
-            <!-- Alças de Redimensionamento -->
-            <div class="resizer resizer-r"></div>
-            <div class="resizer resizer-b"></div>
-            <div class="resizer resizer-br"></div>
+            <div class="resizer resizer-r"></div><div class="resizer resizer-b"></div><div class="resizer resizer-br"></div>
           </div>
 
-          <!-- Card Retidos -->
           <div class="input-card insumo-card">
             <div class="insumo-header">
               <div class="input-head">
@@ -261,13 +346,9 @@
               <textarea id="txt-retidos" rows="10" spellcheck="false" placeholder="Cole a lista de veículos retidos..."></textarea>
               <div class="tabela-preview hidden" id="view-txt-retidos"></div>
             </div>
-            <!-- Alças de Redimensionamento -->
-            <div class="resizer resizer-r"></div>
-            <div class="resizer resizer-b"></div>
-            <div class="resizer resizer-br"></div>
+            <div class="resizer resizer-r"></div><div class="resizer resizer-b"></div><div class="resizer resizer-br"></div>
           </div>
 
-          <!-- Card Motoristas -->
           <div class="input-card insumo-card">
             <div class="insumo-header">
               <div class="input-head">
@@ -284,13 +365,9 @@
               <textarea id="txt-motoristas" rows="10" spellcheck="false" placeholder="Cole a base de motoristas..."></textarea>
               <div class="tabela-preview hidden" id="view-txt-motoristas"></div>
             </div>
-            <!-- Alças de Redimensionamento -->
-            <div class="resizer resizer-r"></div>
-            <div class="resizer resizer-b"></div>
-            <div class="resizer resizer-br"></div>
+            <div class="resizer resizer-r"></div><div class="resizer resizer-b"></div><div class="resizer resizer-br"></div>
           </div>
 
-          <!-- Card Vendidos -->
           <div class="input-card insumo-card">
             <div class="insumo-header">
               <div class="input-head">
@@ -307,97 +384,112 @@
               <textarea id="txt-vendidos" rows="10" spellcheck="false" placeholder="Veículos desmobilizados aparecerão aqui..."></textarea>
               <div class="tabela-preview hidden" id="view-txt-vendidos"></div>
             </div>
-            <!-- Alças de Redimensionamento -->
-            <div class="resizer resizer-r"></div>
-            <div class="resizer resizer-b"></div>
-            <div class="resizer resizer-br"></div>
+            <div class="resizer resizer-r"></div><div class="resizer resizer-b"></div><div class="resizer resizer-br"></div>
           </div>
-
         </div>
       </section>
-            <!-- CONSULTAS -->
+
+      <!-- CONSULTAS -->
       <section id="painel-consultas" class="painel" hidden>
-        <div class="page-header">
-          <div class="page-header-text">
-            <h1>Consultas Rápidas</h1>
-            <p>Busque por Placa (Alocação) ou por Nome/Matrícula (Motoristas)</p>
-          </div>
-        </div>
-        <div class="workspace">
-          <div class="input-card">
+        <div class="search-hero">
+          <span class="eyebrow">Busca unificada</span>
+          <h1>Consultas rápidas</h1>
+          <p>Encontre veículos pela alocação e motoristas por nome ou matrícula.</p>
+          <div class="search-shell">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
             <input type="text" id="input-busca" class="input-busca" placeholder="Digite a placa, nome ou matrícula..." oninput="realizarBusca()">
           </div>
-          <div id="resultado-busca" class="resultado"></div>
+          <div class="search-hints" aria-label="Tipos de consulta">
+            <span>Placa</span><span>Nome do motorista</span><span>Matrícula</span><span>Filial</span>
+          </div>
         </div>
+        <div id="resultado-busca" class="resultado search-results"></div>
       </section>
 
-                  <!-- CHECKLIST -->
+      <!-- CHECKLIST -->
       <section id="painel-checklist" class="painel" hidden>
-        <div class="page-header">
+        <div class="page-hero">
           <div class="page-header-text">
+            <span class="eyebrow">Fila de abertura</span>
             <h1>Checklist de Abertura</h1>
-            <p>Selecione os veículos para gerar o texto de abertura de chamado</p>
+            <p>Selecione os veículos e gere os textos de abertura dos chamados.</p>
           </div>
-          <button class="btn" onclick="limparChecklist()">Limpar Lista</button>
+          <button class="btn" onclick="limparChecklist()">Limpar lista</button>
         </div>
-        <div class="workspace">
-          <div class="input-card">
+
+        <div class="checklist-layout">
+          <div class="input-card checklist-main">
+            <div class="card-toolbar">
+              <div class="input-head">
+                <span class="step">✓</span>
+                <div class="input-titles"><h2>Veículos aguardando</h2><p>Agrupados por filial</p></div>
+              </div>
+            </div>
             <div id="checklist-lista" class="checklist-lista"></div>
           </div>
 
-          <div class="input-card">
-            <div class="input-head" style="justify-content: space-between; align-items: center; width: 100%;">
-              <div style="display: flex; gap: 14px; align-items: flex-start;">
-                <span class="step">🕘</span>
+          <aside class="input-card checklist-history">
+            <div class="card-toolbar">
+              <div class="input-head">
+                <span class="step">◷</span>
                 <div class="input-titles">
-                  <h2>Histórico de Execuções</h2>
-                  <p>Últimas análises realizadas (mais recentes primeiro)</p>
+                  <h2>Histórico</h2>
+                  <p>Execuções mais recentes primeiro</p>
                 </div>
               </div>
-              <button class="btn" onclick="limparHistoricoExecucoes()">Limpar Histórico</button>
+              <button class="btn btn-pequeno" onclick="limparHistoricoExecucoes()">Limpar</button>
             </div>
             <div id="historico-lista" class="historico-lista"></div>
-          </div>
+          </aside>
         </div>
       </section>
 
-            <!-- MODAL CHECKLIST -->
-      <div id="modal-checklist" class="modal-overlay hidden">
-        <div class="modal-content">
-          <div class="modal-header">
-            <h2>Dados do Chamado</h2>
-            <button class="btn-fechar" onclick="fecharModal()">×</button>
-          </div>
-          
-          <div class="modal-body">
-            <div class="modal-campo">
-              <div class="modal-campo-head">
-                <label>Assunto:</label>
-                <button class="btn btn-pequeno" onclick="copiarTexto('modal-assunto', event)">Copiar</button>
-              </div>
-              <input type="text" id="modal-assunto" readonly>
-            </div>
+      <footer class="app-footer">
+        <span>Frota Ops</span>
+        <span>GPS · DVR · OCR · Checklist</span>
+      </footer>
+    </main>
+  </div>
 
-            <div class="modal-campo">
-              <div class="modal-campo-head">
-                <label>Número de ordem:</label>
-                <button class="btn btn-pequeno" onclick="copiarTexto('modal-ordem', event)">Copiar</button>
-              </div>
-              <input type="text" id="modal-ordem" readonly>
-            </div>
-
-            <div class="modal-campo">
-              <div class="modal-campo-head">
-                <label>Mensagem:</label>
-                <button class="btn btn-pequeno" onclick="copiarTexto('modal-mensagem', event)">Copiar</button>
-              </div>
-              <textarea id="modal-mensagem" rows="3" readonly></textarea>
-            </div>
-          </div>
+  <!-- GAVETA DO CHECKLIST -->
+  <div id="modal-checklist" class="modal-overlay hidden">
+    <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="modal-titulo">
+      <div class="modal-header">
+        <div>
+          <span class="eyebrow">Texto de abertura</span>
+          <h2 id="modal-titulo">Dados do Chamado</h2>
         </div>
+        <button class="btn-fechar" onclick="fecharModal()" aria-label="Fechar">×</button>
       </div>
 
-    </main>
+      <div class="modal-body">
+        <div class="modal-campo">
+          <div class="modal-campo-head">
+            <label for="modal-assunto">Assunto</label>
+            <button class="btn btn-pequeno" onclick="copiarTexto('modal-assunto', event)">Copiar</button>
+          </div>
+          <input type="text" id="modal-assunto" readonly>
+        </div>
+
+        <div class="modal-campo">
+          <div class="modal-campo-head">
+            <label for="modal-ordem">Número de ordem</label>
+            <button class="btn btn-pequeno" onclick="copiarTexto('modal-ordem', event)">Copiar</button>
+          </div>
+          <input type="text" id="modal-ordem" readonly>
+        </div>
+
+        <div class="modal-campo">
+          <div class="modal-campo-head">
+            <label for="modal-mensagem">Mensagem</label>
+            <button class="btn btn-pequeno" onclick="copiarTexto('modal-mensagem', event)">Copiar</button>
+          </div>
+          <textarea id="modal-mensagem" rows="5" readonly></textarea>
+        </div>
+
+        <p class="modal-note">Copie cada campo para o sistema de chamados. Os dados permanecem no checklist até você remover o veículo.</p>
+      </div>
+    </div>
   </div>
 
   <script src="js/normalizar.js"></script>
@@ -408,7 +500,7 @@
   <script src="js/insumos.js"></script>
   <script src="js/relatorio.js"></script>
   <script src="js/saida.js"></script>
-  <script src="js/ocr.js"></script> <!-- NOVO SCRIPT -->
+  <script src="js/ocr.js"></script>
   <script src="js/consultas.js"></script>
   <script src="js/checklist.js"></script>
   <script src="js/dashboard.js"></script>
