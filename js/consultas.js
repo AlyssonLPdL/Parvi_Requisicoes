@@ -34,107 +34,165 @@ function normalizarTexto(str) {
     .trim();
 }
 
+
 function realizarBusca() {
   const query = document.getElementById('input-busca').value.trim();
   const container = document.getElementById('resultado-busca');
+
   container.innerHTML = '';
 
-  if (query.length < 2) return;
+  const queryNorm = normalizarTexto(query);
+
+  if (!queryNorm) return;
 
   const ins = carregarInsumos();
-  const queryNorm = normalizarTexto(query);
   let encontrouAlgo = false;
 
+  // Proteção para exibição dos dados
+  function escaparHTML(valor) {
+    return String(valor ?? '').replace(/[&<>"']/g, c => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;'
+    })[c]);
+  }
+
   // ==========================================
-  // 1. BUSCA POR ALOCAÇÃO (PLACA OU Nº ORDEM)
+  // 1. CONSULTA DE VEÍCULOS
   // ==========================================
+
   if (ins.alocacao && ins.alocacao.texto) {
     try {
       const alocacaoMap = parseAlocacao(ins.alocacao.texto);
-      
+
       for (const [veiculo, dados] of alocacaoMap.entries()) {
-        const placaNorm = normalizarTexto(dados.placa);
-        
-        if (placaNorm.includes(queryNorm) || veiculo === queryNorm) {
+
+        const ordemNorm = normalizarTexto(veiculo);
+        const placaNorm = normalizarTexto(dados.placa || '');
+
+        if (
+          ordemNorm.includes(queryNorm) ||
+          placaNorm.includes(queryNorm)
+        ) {
           encontrouAlgo = true;
-          renderResultadoBusca(container, `Veículo na Alocação`, [
-            `<strong>Nº ORDEM:</strong> ${veiculo}`,
-            `<strong>Placa:</strong> ${dados.placa || 'Não informada'}`,
-            `<strong>Filial:</strong> ${dados.filial || dados.localizado_original}`,
+
+          renderResultadoBusca(container, 'Veículo encontrado', [
+            `<strong>Nº ORDEM:</strong> ${escaparHTML(veiculo)}`,
+            `<strong>Placa:</strong> ${escaparHTML(dados.placa || 'Não informada')}`,
+            `<strong>Filial:</strong> ${escaparHTML(dados.filial || dados.localizado_original || 'Não informada')}`,
             `<div style="margin-top:8px; color:var(--text-muted); font-size:12px;">Linha Original:</div>`,
-            `<div style="word-break: break-all; font-family:monospace; font-size:12px;">${dados.linha_original}</div>`
+            `<div style="word-break:break-all; font-family:monospace; font-size:12px;">${escaparHTML(dados.linha_original || '')}</div>`
           ]);
         }
       }
-    } catch(e) { console.error("Erro alocação:", e); }
+    } catch (e) {
+      console.error('Erro na consulta de veículos:', e);
+    }
   }
 
   // ==========================================
-  // 2. BUSCA POR MOTORISTAS (NOME OU MATRÍCULA)
+  // 2. CONSULTA DE MOTORISTAS
   // ==========================================
+
   if (ins.motoristas && ins.motoristas.texto) {
-    const motoristas = parseMotoristas(ins.motoristas.texto);
-    const queryWords = queryNorm.split(' ');
+    try {
+      const motoristas = parseMotoristas(ins.motoristas.texto);
 
-    const resultados = [];
+      const consultaEhMatricula = /^\d+$/.test(queryNorm);
+      const queryWords = queryNorm.split(' ').filter(Boolean);
 
-    for (const m of motoristas) {
-      const nomeNorm = normalizarTexto(m.nome);
-      const matNorm = normalizarTexto(m.matricula);
+      const resultados = [];
 
-      // Se digitou a matrícula exata
-      if (matNorm === queryNorm) {
-        resultados.push({ motorista: m, nota: 100 });
-        continue;
-      }
+      for (const m of motoristas) {
 
-      // Se digitou parte do nome, calcula a nota de semelhança
-      let nota = 0;
-      let acertosPalavras = 0;
+        const nomeNorm = normalizarTexto(m.nome);
+        const matNorm = normalizarTexto(m.matricula);
 
-      for (const qw of queryWords) {
-        let melhorMatch = 0;
+        // Matrícula exata
+        if (matNorm === queryNorm) {
+          resultados.push({
+            motorista: m,
+            nota: 100
+          });
+
+          continue;
+        }
+
+        // Busca numérica exclusivamente por matrícula
+        if (consultaEhMatricula) continue;
+
+        // Busca por nome com aproximação
         const nomeWords = nomeNorm.split(' ');
-        
-        for (const nw of nomeWords) {
-          if (nw === qw) melhorMatch = Math.max(melhorMatch, 100);
-          else if (nw.includes(qw) || qw.includes(nw)) melhorMatch = Math.max(melhorMatch, 80);
-          else {
-            const dist = levenshtein(qw, nw);
-            // Se a distância for pequena em relação ao tamanho da palavra
-            if (dist <= Math.floor(qw.length / 2)) {
-              melhorMatch = Math.max(melhorMatch, 100 - (dist * 10));
+        let nota = 0;
+        let acertos = 0;
+
+        for (const qw of queryWords) {
+          let melhorMatch = 0;
+
+          for (const nw of nomeWords) {
+
+            if (nw === qw) {
+              melhorMatch = 100;
+            } else if (
+              nw.startsWith(qw) ||
+              (qw.length >= 3 && nw.includes(qw))
+            ) {
+              melhorMatch = Math.max(melhorMatch, 90);
+            } else if (qw.length >= 4 && nw.length >= 4) {
+              const dist = levenshtein(qw, nw);
+              const limite = qw.length >= 7 ? 2 : 1;
+
+              if (dist <= limite) {
+                melhorMatch = Math.max(
+                  melhorMatch,
+                  100 - dist * 10
+                );
+              }
             }
           }
+
+          if (melhorMatch > 0) {
+            acertos++;
+            nota += melhorMatch;
+          }
         }
-        
-        if (melhorMatch > 0) acertosPalavras++;
-        nota += melhorMatch;
+
+        // Todas as palavras pesquisadas precisam corresponder
+        if (acertos === queryWords.length) {
+          resultados.push({
+            motorista: m,
+            nota: nota / queryWords.length
+          });
+        }
       }
 
-      // Se acertou pelo menos metade das palavras digitadas, considera válido
-      if (acertosPalavras >= Math.ceil(queryWords.length / 2)) {
-        resultados.push({ motorista: m, nota: nota / queryWords.length });
+      // Ordena pelos resultados mais relevantes
+      resultados.sort((a, b) => b.nota - a.nota);
+
+      for (const r of resultados) {
+        encontrouAlgo = true;
+
+        renderResultadoBusca(container, 'Motorista encontrado', [
+          `<strong>Nome:</strong> ${escaparHTML(r.motorista.nome)}`,
+          `<strong>Matrícula:</strong> ${escaparHTML(r.motorista.matricula)}`,
+          `<strong>Data de contratação:</strong> ${escaparHTML(r.motorista.admissao)}`
+        ]);
       }
-    }
 
-    // Ordena pelos mais parecidos
-    resultados.sort((a, b) => b.nota - a.nota);
-
-    for (const r of resultados) {
-      encontrouAlgo = true;
-      renderResultadoBusca(container, `Motorista Encontrado`, [
-        `<strong>Nome:</strong> ${r.motorista.nome}`,
-        `<strong>Matrícula:</strong> ${r.motorista.matricula}`,
-        `<strong>Filial:</strong> ${r.motorista.filial}`,
-        `<div style="margin-top:8px; color:var(--text-muted); font-size:12px;">Linha Original:</div>`,
-        `<div style="font-family:monospace; font-size:12px; background:#f4f4f4; padding:4px;">${r.motorista.filial}\t${r.motorista.matricula}\t${r.motorista.nome}</div>`
-      ]);
+    } catch (e) {
+      console.error('Erro na consulta de motoristas:', e);
     }
   }
 
+  // ==========================================
+  // 3. NENHUM RESULTADO
+  // ==========================================
+
   if (!encontrouAlgo) {
-    container.innerHTML = '<div class="vazio">Nenhum motorista ou veículo encontrado com esse termo.</div>';
+    container.innerHTML =
+      '<div class="vazio">Nenhum motorista ou veículo encontrado com esse termo.</div>';
   }
 }
 
