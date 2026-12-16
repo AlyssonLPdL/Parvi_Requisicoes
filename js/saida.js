@@ -168,7 +168,7 @@ function renderCopys(container, resultados, tipo) {
         btn.disabled = true;
         btn.textContent = 'Copiando...';
 
-        await copiarTexto(texto);
+        await copiarParaClipboard(texto);
 
         btn.textContent = '✓ Copiado!';
 
