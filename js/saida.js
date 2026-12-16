@@ -108,46 +108,55 @@ function textoCopy(grupo, tipo) {
 
 /* ===================== COPIAR TEXTO ===================== */
 
-async function copiarTexto(texto) {
-  // Tenta utilizar a API moderna do navegador
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    try {
-      await navigator.clipboard.writeText(texto);
-      return true;
-    } catch (e) {
-      console.warn('Clipboard API indisponível. Tentando alternativa.', e);
-    }
-  }
 
-  // Alternativa para navegadores sem suporte à Clipboard API
+function copiarTexto(texto) {
+  return new Promise((resolve, reject) => {
+    // Método principal
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(texto)
+        .then(() => resolve(true))
+        .catch(() => copiarAlternativo(texto, resolve, reject));
+    } else {
+      copiarAlternativo(texto, resolve, reject);
+    }
+  });
+}
+
+function copiarAlternativo(texto, resolve, reject) {
   const ta = document.createElement('textarea');
 
   ta.value = texto;
+  ta.readOnly = true;
+
   ta.style.position = 'fixed';
+  ta.style.left = '-9999px';
+  ta.style.top = '0';
   ta.style.opacity = '0';
 
   document.body.appendChild(ta);
-  ta.select();
 
-  let sucesso = false;
+  ta.focus();
+  ta.select();
+  ta.setSelectionRange(0, ta.value.length);
 
   try {
-    sucesso = document.execCommand('copy');
+    const sucesso = document.execCommand('copy');
+
+    document.body.removeChild(ta);
+
+    if (sucesso) {
+      resolve(true);
+    } else {
+      reject(new Error('Falha ao copiar.'));
+    }
   } catch (e) {
-    console.error('Erro ao copiar texto:', e);
+    document.body.removeChild(ta);
+    reject(e);
   }
-
-  document.body.removeChild(ta);
-
-  if (!sucesso) {
-    throw new Error('Não foi possível copiar o texto.');
-  }
-
-  return true;
 }
 
-
 /* ===================== RENDERIZAR COPYS ===================== */
+
 
 function renderCopys(container, resultados, tipo) {
   const grupos = agruparPorFilial(resultados);
@@ -172,7 +181,6 @@ function renderCopys(container, resultados, tipo) {
 
   for (const g of grupos) {
     const bloco = el('div', { class: 'copy-bloco' });
-
     const header = el('div', { class: 'copy-header' });
 
     header.appendChild(el('span', {
@@ -180,43 +188,44 @@ function renderCopys(container, resultados, tipo) {
       text: g.filial + ' (' + g.veiculos.length + ')'
     }));
 
+    // Cria botão sem depender do onclick do el()
     const btn = el('button', {
       class: 'btn btn-pequeno',
-      text: 'Copiar',
+      text: '📋 Copiar'
+    });
 
-      onclick: async () => {
-        try {
-          const txt = textoCopy(g, tipo);
+    btn.type = 'button';
 
-          btn.disabled = true;
-          btn.textContent = 'Copiando...';
+    btn.addEventListener('click', async function () {
+      const texto = textoCopy(g, tipo);
 
-          await copiarTexto(txt);
+      try {
+        btn.disabled = true;
+        btn.textContent = 'Copiando...';
 
-          btn.textContent = 'Copiado!';
+        await copiarTexto(texto);
 
-          setTimeout(() => {
-            btn.textContent = 'Copiar';
-            btn.disabled = false;
-          }, 1500);
+        btn.textContent = '✓ Copiado!';
 
-        } catch (e) {
-          console.error('Erro ao copiar:', e);
+      } catch (erro) {
+        console.error('Erro ao copiar:', erro);
 
-          btn.textContent = 'Erro ao copiar';
+        btn.textContent = 'Erro ao copiar';
 
-          setTimeout(() => {
-            btn.textContent = 'Copiar';
-            btn.disabled = false;
-          }, 2000);
-        }
+      } finally {
+        setTimeout(() => {
+          btn.textContent = '📋 Copiar';
+          btn.disabled = false;
+        }, 1800);
       }
     });
 
     header.appendChild(btn);
     bloco.appendChild(header);
 
-    const pre = el('pre', { class: 'copy-preview' });
+    const pre = el('pre', {
+      class: 'copy-preview'
+    });
 
     pre.textContent = textoCopy(g, tipo);
 
@@ -226,7 +235,6 @@ function renderCopys(container, resultados, tipo) {
 
   container.appendChild(card);
 }
-
 
 /* ===================== DOWNLOADS ===================== */
 
