@@ -53,6 +53,9 @@ function renderInsumos() {
   } else {
     alarme.hidden = true;
   }
+
+  if (typeof atualizarMetadadosInsumos === 'function') atualizarMetadadosInsumos(ins);
+  if (typeof restaurarRascunhosInsumos === 'function') restaurarRascunhosInsumos();
 }
 
 /* ===================== LAYOUT E PLANILHA ===================== */
@@ -107,7 +110,8 @@ function salvarInsumoIndividual(tipo) {
 
   if (key) {
     localStorage.setItem(key, JSON.stringify({ texto: texto, ts: agora }));
-    renderInsumos(); 
+    if (typeof limparRascunhoInsumo === 'function') limparRascunhoInsumo(tipo);
+    renderInsumos();
   }
 }
 
@@ -118,6 +122,7 @@ function salvarTudoInsumos() {
   const vend = document.getElementById('txt-vendidos').value;
   
   salvarInsumos(aloc, ret, mot, vend);
+  if (typeof limparTodosRascunhosInsumos === 'function') limparTodosRascunhosInsumos();
   renderInsumos();
   alert('Todos os insumos foram salvos!');
 }
@@ -135,9 +140,16 @@ function processar(tipo) {
   if (ins.alocacao.vencido && !confirm('Alocação vencida. Processar mesmo assim?')) return;
   if (ins.retidos.vencido && !confirm('Retidos vencidos. Processar mesmo assim?')) return;
 
-  const alocacao = parseAlocacao(ins.alocacao.texto);
-  const retidos  = parseRetidos(ins.retidos.texto);
-  const vendidos = parseRetidos(ins.vendidos.texto);
+  let alocacao, retidos, vendidos;
+  try {
+    alocacao = parseAlocacao(ins.alocacao.texto);
+    retidos  = parseRetidos(ins.retidos.texto);
+    vendidos = parseRetidos(ins.vendidos.texto);
+  } catch (erro) {
+    console.error('Erro ao ler insumos:', erro);
+    alert('Não foi possível ler os insumos: ' + erro.message);
+    return;
+  }
 
   if (!alocacao || alocacao.size === 0) {
     alert('Nenhum registro de alocação encontrado. Salve a alocação na aba Insumos.');
@@ -168,7 +180,7 @@ function processar(tipo) {
   if (!box) return;
   
   renderResumo(box, resultados);
-  renderCopys(box, resultados, tipo); 
+  // Sem copy aqui: primeiro as filiais confirmam a situação no checklist.
   renderTabela(box, resultados, tipo);
   renderDownloads(box, resultados, tipo);
   registrarExecucao(tipo, resultados);
@@ -186,24 +198,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // 2. Botoes Salvar
   const btnSalvarTodos = document.getElementById('btn-salvar-todos');
-  if (btnSalvarTodos) {
-    btnSalvarTodos.addEventListener('click', () => {
-      const aloc = document.getElementById('txt-alocacao').value;
-      const ret  = document.getElementById('txt-retidos').value;
-      const mot  = document.getElementById('txt-motoristas').value;
-      const vend = document.getElementById('txt-vendidos').value;
-      
-      salvarInsumos(aloc, ret, mot, vend); 
-      
-      const st = document.getElementById('status-insumos'); 
-      if(st) {
-         st.textContent = 'Todos salvos em ' + new Date().toLocaleString('pt-BR');
-         setTimeout(() => { st.textContent = ''; }, 4000);
-      }
-      renderInsumos();
-      alert('Todos os insumos foram salvos com sucesso!');
-    });
-  }
+  if (btnSalvarTodos) btnSalvarTodos.addEventListener('click', salvarTudoInsumos);
 
   // 3. Drag & Drop
   const grid = document.getElementById('insumos-grid');

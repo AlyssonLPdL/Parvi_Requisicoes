@@ -6,6 +6,8 @@
   <meta name="theme-color" content="#040816">
   <meta name="description" content="Centro de operações para análise de GPS e DVR inoperantes, checklist, OCR e insumos.">
   <title>Frota Ops · GPS/DVR Inoperante</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="site.webmanifest">
   <link rel="stylesheet" href="css/estilo.css">
   <!-- Tesseract.js para OCR no navegador -->
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
@@ -33,6 +35,7 @@
       </div>
 
       <div class="topbar-actions">
+        <span id="rascunho-status" class="draft-status" hidden></span>
         <button class="topbar-action" type="button" onclick="ativarAba('consultas')">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
           <span>Consultar</span>
@@ -151,7 +154,7 @@
             </div>
             <div class="action-bar command-bar">
               <div class="command-copy"><strong>Pronto para analisar?</strong><span>Confira as duas fontes e execute o cruzamento.</span></div>
-              <button id="btn-processar-gps" class="btn-primario">Processar GPS <span aria-hidden="true">→</span></button>
+              <div class="command-actions"><button class="btn" type="button" onclick="limparCamposProcessamento('gps')">Limpar campos</button><button id="btn-processar-gps" class="btn-primario">Processar GPS <span aria-hidden="true">→</span></button></div>
             </div>
             <div id="result-gps" class="resultado"></div>
           </div>
@@ -204,7 +207,7 @@
             </div>
             <div class="action-bar command-bar">
               <div class="command-copy"><strong>Pronto para analisar?</strong><span>Confira as duas fontes e execute o cruzamento.</span></div>
-              <button id="btn-processar-dvr" class="btn-primario">Processar DVR <span aria-hidden="true">→</span></button>
+              <div class="command-actions"><button class="btn" type="button" onclick="limparCamposProcessamento('dvr')">Limpar campos</button><button id="btn-processar-dvr" class="btn-primario">Processar DVR <span aria-hidden="true">→</span></button></div>
             </div>
             <div id="result-dvr" class="resultado"></div>
           </div>
@@ -232,12 +235,13 @@
                   <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>
                 </svg>
                 <h2>Cole a imagem aqui</h2>
-                <p>Use Ctrl+V, arraste o print ou clique para escolher um arquivo</p>
+                <p>Use Ctrl+V, arraste um ou vários prints ou clique para escolher arquivos</p>
                 <span class="dropzone-key">CTRL + V</span>
-                <input type="file" id="ocr-file-input" accept="image/*" hidden>
+                <input type="file" id="ocr-file-input" accept="image/*" multiple hidden>
               </div>
             </div>
             <div id="ocr-status" class="status hidden"></div>
+            <div id="ocr-fila" class="ocr-fila hidden" aria-live="polite"></div>
             <div class="ocr-guide">
               <strong>Como funciona</strong>
               <ol>
@@ -245,6 +249,10 @@
                 <li>Confira o TSV e a mensagem acumulada.</li>
                 <li>Copie os textos separados por filial.</li>
               </ol>
+              <div class="ocr-config">
+                <label>Assinatura da mensagem<input id="ocr-assinatura-nome" type="text" autocomplete="name"></label>
+                <label>Turno<input id="ocr-assinatura-turno" type="text"></label>
+              </div>
             </div>
           </div>
 
@@ -306,9 +314,14 @@
             <h1>Gestão de Insumos</h1>
             <p>Arraste pelo ícone ☰ para reorganizar os painéis e puxe as bordas para redimensionar.</p>
           </div>
-          <button id="btn-salvar-todos" class="btn-primario" onclick="salvarTudoInsumos()">Salvar tudo</button>
+          <div class="backup-actions">
+            <button id="btn-exportar-backup" class="btn" type="button">Exportar backup</button>
+            <button id="btn-importar-backup" class="btn" type="button">Importar backup</button>
+            <input id="input-importar-backup" type="file" accept="application/json,.json" hidden>
+            <button id="btn-salvar-todos" class="btn-primario" type="button">Salvar tudo</button>
+          </div>
         </div>
-        <div id="alarme-insumos" class="alarme hidden"></div>
+        <div id="alarme-insumos" class="alarme" hidden></div>
 
         <div class="insumos-grid" id="insumos-grid">
           <div class="input-card insumo-card">
@@ -323,6 +336,7 @@
                 <button class="btn btn-salvar-individual" onclick="salvarInsumoIndividual('alocacao')">Salvar</button>
               </div>
             </div>
+            <div id="meta-alocacao" class="insumo-meta">Sem dados salvos</div>
             <div class="insumo-corpo">
               <textarea id="txt-alocacao" rows="10" spellcheck="false" placeholder="Cole a planilha de alocação..."></textarea>
               <div class="tabela-preview hidden" id="view-txt-alocacao"></div>
@@ -342,6 +356,7 @@
                 <button class="btn btn-salvar-individual" onclick="salvarInsumoIndividual('retidos')">Salvar</button>
               </div>
             </div>
+            <div id="meta-retidos" class="insumo-meta">Sem dados salvos</div>
             <div class="insumo-corpo">
               <textarea id="txt-retidos" rows="10" spellcheck="false" placeholder="Cole a lista de veículos retidos..."></textarea>
               <div class="tabela-preview hidden" id="view-txt-retidos"></div>
@@ -361,6 +376,7 @@
                 <button class="btn btn-salvar-individual" onclick="salvarInsumoIndividual('motoristas')">Salvar</button>
               </div>
             </div>
+            <div id="meta-motoristas" class="insumo-meta">Sem dados salvos</div>
             <div class="insumo-corpo">
               <textarea id="txt-motoristas" rows="10" spellcheck="false" placeholder="Cole a base de motoristas..."></textarea>
               <div class="tabela-preview hidden" id="view-txt-motoristas"></div>
@@ -380,6 +396,7 @@
                 <button class="btn btn-salvar-individual" onclick="salvarInsumoIndividual('vendidos')">Salvar</button>
               </div>
             </div>
+            <div id="meta-vendidos" class="insumo-meta">Sem dados salvos</div>
             <div class="insumo-corpo">
               <textarea id="txt-vendidos" rows="10" spellcheck="false" placeholder="Veículos desmobilizados aparecerão aqui..."></textarea>
               <div class="tabela-preview hidden" id="view-txt-vendidos"></div>
@@ -505,6 +522,7 @@
   <script src="js/checklist.js"></script>
   <script src="js/dashboard.js"></script>
   <script src="js/historico.js"></script>
+  <script src="js/backup.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

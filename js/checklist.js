@@ -17,7 +17,7 @@ function adicionarAoChecklist(veiculosAprovados, tipo) {
   let adicionou = false;
 
   for (const v of veiculosAprovados) {
-    if (!listaAtual.some(item => item.veiculo === v.veiculo)) {
+    if (!listaAtual.some(item => item.veiculo === v.veiculo && item.tipo === tipo)) {
       listaAtual.push({
         veiculo: v.veiculo,
         filial: v.filial,
@@ -75,6 +75,9 @@ function renderChecklist() {
         const list = getChecklist();
         list[item.originalIndex].checked = e.target.checked;
         salvarChecklistDB(list);
+        if (typeof sincronizarChecklistComOCR === 'function') {
+          sincronizarChecklistComOCR(list[item.originalIndex], e.target.checked);
+        }
       };
 
       const info = document.createElement('div');
@@ -131,7 +134,9 @@ function renderChecklist() {
 
 function removerDoChecklist(index) {
   const lista = getChecklist();
+  const removido = lista[index];
   lista.splice(index, 1);
+  if (removido && typeof removerChecklistDoOCR === 'function') removerChecklistDoOCR(removido);
   salvarChecklistDB(lista);
   renderChecklist();
 }
@@ -194,6 +199,7 @@ function fecharModal() {
 function limparChecklist() {
   if (confirm('Tem certeza que deseja limpar toda a lista de abertura?')) {
     salvarChecklistDB([]);
+    if (typeof limparChecklistDoOCR === 'function') limparChecklistDoOCR();
     renderChecklist();
   }
 }

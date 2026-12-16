@@ -1,0 +1,13 @@
+{
+  "name": "Frota Ops — GPS/DVR Inoperante",
+  "short_name": "Frota Ops",
+  "lang": "pt-BR",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "background_color": "#040816",
+  "theme_color": "#040816",
+  "icons": [
+    { "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

@@ -79,9 +79,11 @@ const TIPOS_SERVICO = [
 ];
 
 let ocrProcessando = false;
+let ocrFila = [];
+let ocrFilaId = 0;
 
 document.addEventListener('DOMContentLoaded', () => {
-  atualizarMensagemAcumulada();
+  sincronizarChecklistMarcadosComOCR();
 
   const dropzone = document.getElementById('ocr-dropzone');
   const fileInput = document.getElementById('ocr-file-input');
@@ -91,7 +93,7 @@ document.addEventListener('DOMContentLoaded', () => {
   dropzone.addEventListener('click', () => fileInput.click());
 
   fileInput.addEventListener('change', (e) => {
-    if (e.target.files.length) processarImagemOCR(e.target.files[0]);
+    if (e.target.files.length) processarImagensOCR(e.target.files);
   });
 
   dropzone.addEventListener('dragover', (e) => {
@@ -104,27 +106,29 @@ document.addEventListener('DOMContentLoaded', () => {
   dropzone.addEventListener('drop', (e) => {
     e.preventDefault();
     dropzone.classList.remove('dragover');
-    if (e.dataTransfer.files.length) processarImagemOCR(e.dataTransfer.files[0]);
+    if (e.dataTransfer.files.length) processarImagensOCR(e.dataTransfer.files);
   });
 
   document.addEventListener('paste', (e) => {
     const painelOcr = document.getElementById('painel-ocr');
-    if (painelOcr && !painelOcr.hidden) {
-      if (e.clipboardData.getData('text')) {
-        const texto = e.clipboardData.getData('text');
-        if (texto.trim().length > 10) {
-            processarTextoPuro(texto);
-            return;
-        }
-      }
-      const items = e.clipboardData.items;
-      for (let i = 0; i < items.length; i++) {
-        if (items[i].type.indexOf('image') !== -1) {
-          processarImagemOCR(items[i].getAsFile());
-          break;
-        }
-      }
+    if (!painelOcr || painelOcr.hidden) return;
+
+    // Não intercepta colagem normal dentro dos campos de resultado/configuração.
+    const alvo = e.target;
+    if (alvo && (alvo.matches?.('textarea, input, select') || alvo.isContentEditable)) return;
+
+    const imagens = [...(e.clipboardData?.items || [])]
+      .filter(item => item.type.indexOf('image') !== -1)
+      .map(item => item.getAsFile())
+      .filter(Boolean);
+    if (imagens.length) {
+      e.preventDefault();
+      processarImagensOCR(imagens);
+      return;
     }
+
+    const texto = e.clipboardData?.getData('text') || '';
+    if (texto.trim().length > 10) processarTextoPuro(texto);
   });
 });
 
@@ -174,8 +178,17 @@ function removerDuplicadosPorIdentidade(chamados) {
 }
 
 function adicionarAoHistorico(novosChamados) {
-  const historico = getHistorico();
+  let historico = getHistorico();
   let adicionou = false;
+
+  // Um chamado lido de verdade, já com O.S., substitui o item provisório do checklist.
+  const antes = historico.length;
+  historico = historico.filter(c => !(c.origem === 'checklist' && novosChamados.some(novo =>
+    String(novo.veiculo) === String(c.veiculo) &&
+    String(novo.filial) === String(c.filial) &&
+    String(novo.tipoServico) === String(c.tipoServico)
+  )));
+  if (historico.length !== antes) adicionou = true;
 
   for (const novo of novosChamados) {
     const chaveNovo = [novo.data, novo.veiculo, novo.filial, equipamentoDoChamado(novo), novo.tipoServico, novo.os || ''].join('|');
@@ -193,15 +206,19 @@ function adicionarAoHistorico(novosChamados) {
 
   if (adicionou) {
     salvarHistorico(ordenarChamadosPorOS(historico));
-    atualizarMensagemAcumulada();
+    sincronizarSaidasOCR();
   }
 }
 
 function limparHistoricoOCR() {
-  if (confirm('Tem certeza que deseja limpar todo o histórico de chamados lidos?')) {
+  if (confirm('Tem certeza que deseja limpar todo o histórico de chamados lidos? Os itens marcados no checklist serão desmarcados.')) {
     localStorage.removeItem('historico_chamados_ocr');
-    atualizarMensagemAcumulada();
-    document.getElementById('ocr-resultado').classList.add('hidden');
+    if (typeof getChecklist === 'function' && typeof salvarChecklistDB === 'function') {
+      const lista = getChecklist().map(item => ({ ...item, checked: false }));
+      salvarChecklistDB(lista);
+      if (typeof renderChecklist === 'function') renderChecklist();
+    }
+    sincronizarSaidasOCR();
   }
 }
 
@@ -220,12 +237,103 @@ function atualizarMensagemAcumulada() {
   let mensagem = `Chamados abertos ${dataAtual}:\n\n`;
 
   for (const c of historico) {
-    mensagem += `${c.data}\t${c.veiculo}\t${c.os}\t${c.filial}\t${c.tipoServico}\n`;
+    mensagem += `${c.data}\t${c.veiculo}\t${c.os || 'S/N'}\t${c.filial}\t${c.tipoServico}\n`;
   }
 
-  mensagem += `\nAtt: Alysson leite, ${dataAtual}, 18:00 às 06:00`;
+  const config = typeof carregarConfigOCR === 'function'
+    ? carregarConfigOCR()
+    : { nome: 'Alysson leite', turno: '18:00 às 06:00' };
+  mensagem += `\nAtt: ${config.nome}, ${dataAtual}, ${config.turno}`;
 
   txtMsg.value = mensagem;
+}
+
+
+/* ===================== CHECKLIST -> EXCEL/MENSAGEM ===================== */
+
+function chaveChecklistOCR(item) {
+  return String(item.tipo || '') + '|' + String(item.veiculo || '');
+}
+
+function chamadoDoChecklist(item) {
+  const gps = item.tipo === 'gps';
+  return {
+    data: new Date().toLocaleDateString('pt-BR'),
+    veiculo: String(item.veiculo || ''),
+    os: '',
+    filial: item.filial || '',
+    tipoServico: gps ? 'GPS SEM COMUNICAÇÃO' : 'DVR INOPERANTE',
+    codigo: gps ? '8' : '7',
+    origem: 'checklist',
+    checklistKey: chaveChecklistOCR(item)
+  };
+}
+
+function sincronizarSaidasOCR() {
+  const historico = ordenarChamadosPorOS(getHistorico());
+  const resultado = document.getElementById('ocr-resultado');
+  const output = document.getElementById('ocr-output');
+
+  if (output) output.value = historico.length ? gerarTSV(historico) : '';
+  atualizarMensagemAcumulada();
+  renderCopysFilial(historico);
+  if (resultado) resultado.classList.toggle('hidden', historico.length === 0);
+}
+
+function sincronizarChecklistComOCR(item, marcado) {
+  if (!item) return;
+  const chave = chaveChecklistOCR(item);
+  let historico = getHistorico().filter(c =>
+    !(c.origem === 'checklist' && c.checklistKey === chave)
+  );
+
+  if (marcado) {
+    const novo = chamadoDoChecklist(item);
+    const jaTemChamadoReal = historico.some(c =>
+      c.origem !== 'checklist' &&
+      String(c.veiculo) === novo.veiculo &&
+      String(c.filial) === novo.filial &&
+      String(c.tipoServico) === novo.tipoServico
+    );
+    if (!jaTemChamadoReal) historico.push(novo);
+  }
+
+  salvarHistorico(ordenarChamadosPorOS(historico));
+  sincronizarSaidasOCR();
+}
+
+function removerChecklistDoOCR(item) {
+  if (!item) return;
+  const chave = chaveChecklistOCR(item);
+  salvarHistorico(getHistorico().filter(c =>
+    !(c.origem === 'checklist' && c.checklistKey === chave)
+  ));
+  sincronizarSaidasOCR();
+}
+
+function limparChecklistDoOCR() {
+  salvarHistorico(getHistorico().filter(c => c.origem !== 'checklist'));
+  sincronizarSaidasOCR();
+}
+
+function sincronizarChecklistMarcadosComOCR() {
+  if (typeof getChecklist !== 'function') {
+    sincronizarSaidasOCR();
+    return;
+  }
+  const marcados = getChecklist().filter(item => item.checked);
+  let historico = getHistorico().filter(c => c.origem !== 'checklist');
+  marcados.forEach(item => {
+    const novo = chamadoDoChecklist(item);
+    const jaTemChamadoReal = historico.some(c =>
+      String(c.veiculo) === novo.veiculo &&
+      String(c.filial) === novo.filial &&
+      String(c.tipoServico) === novo.tipoServico
+    );
+    if (!jaTemChamadoReal) historico.push(novo);
+  });
+  salvarHistorico(ordenarChamadosPorOS(historico));
+  sincronizarSaidasOCR();
 }
 
 /* ===================== OCR REFORÇADO DO PROTOCOLO ===================== */
@@ -397,10 +505,8 @@ function processarTextoPuro(texto) {
 
   if (chamados.length > 0) {
     const chamadosOrdenados = ordenarChamadosPorOS(chamados);
-    outputEl.value = gerarTSV(chamadosOrdenados);
     adicionarAoHistorico(chamadosOrdenados);
-    renderCopysFilial(chamadosOrdenados); // NOVO AQUI
-    resultEl.classList.remove('hidden');
+    sincronizarSaidasOCR();
     statusEl.classList.add('hidden');
   } else {
     statusEl.textContent = 'Texto colado não contém chamados válidos no formato esperado.';
@@ -408,8 +514,91 @@ function processarTextoPuro(texto) {
   }
 }
 
+function renderFilaOCR() {
+  const container = document.getElementById('ocr-fila');
+  if (!container) return;
+  container.innerHTML = '';
+  container.classList.toggle('hidden', ocrFila.length === 0);
+  if (!ocrFila.length) return;
+
+  const titulo = document.createElement('div');
+  titulo.className = 'ocr-fila-titulo';
+  titulo.textContent = `Fila de imagens (${ocrFila.length})`;
+  container.appendChild(titulo);
+
+  ocrFila.forEach(item => {
+    const linha = document.createElement('div');
+    linha.className = 'ocr-fila-item';
+
+    const img = document.createElement('img');
+    img.src = item.preview;
+    img.alt = '';
+    linha.appendChild(img);
+
+    const info = document.createElement('div');
+    info.className = 'ocr-fila-info';
+    const nome = document.createElement('strong');
+    nome.textContent = item.file.name || 'Imagem colada';
+    const estado = document.createElement('span');
+    estado.textContent = {
+      aguardando: 'Aguardando',
+      processando: 'Processando...',
+      concluido: 'Concluído',
+      erro: 'Erro ao processar'
+    }[item.estado] || item.estado;
+    info.append(nome, estado);
+    linha.appendChild(info);
+
+    if (item.estado === 'aguardando' || item.estado === 'erro' || item.estado === 'concluido') {
+      const btn = document.createElement('button');
+      btn.className = 'btn btn-pequeno';
+      btn.textContent = item.estado === 'aguardando' ? 'Remover' : 'Reprocessar';
+      btn.onclick = () => {
+        if (item.estado === 'aguardando') {
+          URL.revokeObjectURL(item.preview);
+          ocrFila = ocrFila.filter(x => x.id !== item.id);
+          renderFilaOCR();
+        } else {
+          item.estado = 'aguardando';
+          renderFilaOCR();
+          processarFilaOCR();
+        }
+      };
+      linha.appendChild(btn);
+    }
+    container.appendChild(linha);
+  });
+}
+
+async function processarFilaOCR() {
+  if (ocrProcessando) return;
+  const proximo = ocrFila.find(item => item.estado === 'aguardando');
+  if (!proximo) return;
+  proximo.estado = 'processando';
+  renderFilaOCR();
+  const ok = await processarImagemOCR(proximo.file);
+  proximo.estado = ok ? 'concluido' : 'erro';
+  renderFilaOCR();
+  processarFilaOCR();
+}
+
+function processarImagensOCR(files) {
+  const imagens = [...files].filter(file => file && file.type.startsWith('image/'));
+  if (!imagens.length) return;
+  imagens.slice(0, 20).forEach(file => {
+    ocrFila.push({
+      id: ++ocrFilaId,
+      file,
+      preview: URL.createObjectURL(file),
+      estado: 'aguardando'
+    });
+  });
+  renderFilaOCR();
+  processarFilaOCR();
+}
+
 function processarImagemOCR(file) {
-  if (ocrProcessando || !file) return;
+  if (ocrProcessando || !file) return Promise.resolve(false);
 
   ocrProcessando = true;
 
@@ -417,35 +606,41 @@ function processarImagemOCR(file) {
   const resultEl = document.getElementById('ocr-resultado');
   const outputEl = document.getElementById('ocr-output');
 
-  resultEl.classList.add('hidden');
+  if (!getHistorico().length) resultEl.classList.add('hidden');
   statusEl.classList.remove('hidden');
   statusEl.className = 'status ocr-loading';
+  statusEl.style.color = '';
   statusEl.textContent = 'Preparando imagem...';
 
-  const img = new Image();
-  const objectURL = URL.createObjectURL(file);
+  return new Promise(resolve => {
+    const img = new Image();
+    const objectURL = URL.createObjectURL(file);
 
-  img.onload = () => {
-    iniciarTesseract(img, statusEl, resultEl, outputEl)
-      .catch(err => {
-        console.error('Erro no processamento:', err);
-        statusEl.textContent = 'Erro ao processar imagem.';
-        statusEl.style.color = 'var(--danger)';
-      })
-      .finally(() => {
-        ocrProcessando = false;
-        URL.revokeObjectURL(objectURL);
-      });
-  };
+    img.onload = () => {
+      iniciarTesseract(img, statusEl, resultEl, outputEl)
+        .then(() => resolve(true))
+        .catch(err => {
+          console.error('Erro no processamento:', err);
+          statusEl.textContent = 'Erro ao processar imagem.';
+          statusEl.style.color = 'var(--danger)';
+          resolve(false);
+        })
+        .finally(() => {
+          ocrProcessando = false;
+          URL.revokeObjectURL(objectURL);
+        });
+    };
 
-  img.onerror = () => {
-    ocrProcessando = false;
-    URL.revokeObjectURL(objectURL);
-    statusEl.textContent = 'Não foi possível abrir a imagem.';
-    statusEl.style.color = 'var(--danger)';
-  };
+    img.onerror = () => {
+      ocrProcessando = false;
+      URL.revokeObjectURL(objectURL);
+      statusEl.textContent = 'Não foi possível abrir a imagem.';
+      statusEl.style.color = 'var(--danger)';
+      resolve(false);
+    };
 
-  img.src = objectURL;
+    img.src = objectURL;
+  });
 }
 
 /* ===================== OCR EM DUAS ETAPAS ===================== */
@@ -508,12 +703,8 @@ async function iniciarTesseract(img, statusEl, resultEl, outputEl) {
   const chamadosFinais = removerDuplicadosPorIdentidade(chamados);
   const chamadosOrdenados = ordenarChamadosPorOS(chamadosFinais);
 
-  outputEl.value = gerarTSV(chamadosOrdenados);
-
   adicionarAoHistorico(chamadosOrdenados);
-  renderCopysFilial(chamadosOrdenados); // NOVO AQUI
-
-  resultEl.classList.remove('hidden');
+  sincronizarSaidasOCR();
   statusEl.classList.add('hidden');
 }
 
@@ -730,7 +921,8 @@ function renderCopysFilial(chamados) {
 
   for (const filial of filiais) {
     const div = document.createElement('div');
-    div.className = 'copy-bloco';
+    const temOSDuvidosa = grupos[filial].some(c => !/^\d{6}$/.test(String(c.os || '')));
+    div.className = 'copy-bloco' + (temOSDuvidosa ? ' copy-bloco-alerta' : '');
 
     const header = document.createElement('div');
     header.className = 'copy-header';
@@ -770,6 +962,12 @@ function renderCopysFilial(chamados) {
         setTimeout(() => { btn.textContent = 'Copiar'; }, 1500);
       }
     };
+    if (temOSDuvidosa) {
+      const alerta = document.createElement('span');
+      alerta.className = 'copy-alerta';
+      alerta.textContent = 'Conferir O.S.';
+      header.appendChild(alerta);
+    }
     header.appendChild(btn);
     div.appendChild(header);
 
