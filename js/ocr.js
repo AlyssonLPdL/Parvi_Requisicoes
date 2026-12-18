@@ -46,6 +46,13 @@ const TIPOS_SERVICO = [
     tipoServico: 'MANUTENÇÃO CÂMERA AUXILIAR',
     equipamento: 'Camera'
   },
+  {
+  assunto: /\bMANUTENCAO\s+(?:DE\s+)?DVR\b/i,
+  codigo: '20',
+  camera: 'CAMERA',
+  tipoServico: 'MANUTENÇÃO DVR',
+  equipamento: 'Camera'
+  },
 
   // ================= OUTROS =================
   {
