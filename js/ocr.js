@@ -1,77 +1,79 @@
 'use strict';
 
-/* ===================== TABELA DE TIPOS DE SERVIÇO ===================== */
-
 const TIPOS_SERVICO = [
+  // ================= AJUSTES =================
   {
-    assunto: /AJUSTE\s+(?:DE\s+)?C[ÂA]MERA\s+FADIGA/i,
+    assunto: /\bAJUSTE\s+(?:DE\s+)?CAMERA\s+(?:DE\s+)?FADIGA\b/i,
     codigo: '1',
     camera: 'CAMERA FADIGA',
     tipoServico: 'AJUSTE CÂMERA FADIGA',
     equipamento: 'Camera'
   },
   {
-    assunto: /AJUSTE\s+(?:DE\s+)?C[ÂA]MERA\s+COLIS[ÃA]O/i,
+    assunto: /\bAJUSTE\s+(?:DE\s+)?CAMERA\s+(?:DE\s+)?COLISAO\b/i,
     codigo: '2',
     camera: 'CAMERA COLISÃO',
     tipoServico: 'AJUSTE CÂMERA COLISÃO',
     equipamento: 'Camera'
   },
   {
-    assunto: /AJUSTE\s+(?:DE\s+)?C[ÂA]MERA\s+AUXILIAR/i,
+    assunto: /\bAJUSTE\s+(?:DE\s+)?CAMERA\s+AUXILIAR\b/i,
     codigo: '3',
     camera: 'CAMERA AUXILIAR',
     tipoServico: 'AJUSTE CÂMERA AUXILIAR',
     equipamento: 'Camera'
   },
+
+  // ================= MANUTENÇÕES =================
   {
-    assunto: /MANUTEN[CÇ][ÃA]O\s+(?:DE\s+)?C[ÂA]MERA\s+FADIGA/i,
+    assunto: /\bMANUTENCAO\s+(?:DE\s+)?CAMERA\s+(?:DE\s+)?FADIGA\b/i,
     codigo: '4',
     camera: 'CAMERA FADIGA',
     tipoServico: 'MANUTENÇÃO CÂMERA FADIGA',
     equipamento: 'Camera'
   },
   {
-    assunto: /MANUTEN[CÇ][ÃA]O\s+(?:DE\s+)?C[ÂA]MERA\s+COLIS[ÃA]O/i,
+    assunto: /\bMANUTENCAO\s+(?:DE\s+)?CAMERA\s+(?:DE\s+)?COLISAO\b/i,
     codigo: '5',
     camera: 'CAMERA COLISÃO',
     tipoServico: 'MANUTENÇÃO CÂMERA COLISÃO',
     equipamento: 'Camera'
   },
   {
-    assunto: /MANUTEN[CÇ][ÃA]O\s+(?:DE\s+)?C[ÂA]MERA\s+AUXILIAR/i,
+    assunto: /\bMANUTENCAO\s+(?:DE\s+)?CAMERA\s+AUXILIAR\b/i,
     codigo: '6',
     camera: 'CAMERA AUXILIAR',
     tipoServico: 'MANUTENÇÃO CÂMERA AUXILIAR',
     equipamento: 'Camera'
   },
+
+  // ================= OUTROS =================
   {
-    assunto: /DVR\s*INOPERANTE/i,
+    assunto: /\bDVR\s+INOPERANTE\b/i,
     codigo: '7',
     camera: 'CAMERA',
     tipoServico: 'DVR INOPERANTE',
     equipamento: 'Camera'
   },
   {
-    assunto: /GPS\s*SEM\s*COMUNICA[CÇ][ÃA]O/i,
+    assunto: /\bGPS\s+SEM\s+COMUNICACAO\b/i,
     codigo: '8',
     camera: 'TELEMETRIA',
     tipoServico: 'GPS SEM COMUNICAÇÃO',
     equipamento: 'Telemetria'
   },
-  
-  // --- REGRAS GENÉRICAS (Fallback) ---
-  // Capturam o texto do print caso o sistema não informe se é Fadiga/Colisão/Auxiliar
+
+  // ================= FALLBACK =================
   {
-    assunto: /MANUTEN[CÇ][ÃA]O\s+(?:DE\s+)?C[ÂA]MERA/i,
-    codigo: '4', // Assume o código 4 como padrão para manutenção genérica
+    assunto: /\bMANUTENCAO\s+(?:DE\s+)?CAMERA\b/i,
+    codigo: '4',
     camera: 'CAMERA',
     tipoServico: 'MANUTENÇÃO CÂMERA',
     equipamento: 'Camera'
   },
   {
-    assunto: /AJUSTE\s+(?:DE\s+)?C[ÂA]MERA/i,
-    codigo: '1', // Assume o código 1 como padrão para ajuste genérico
+    assunto: /\bAJUSTE\s+(?:DE\s+)?CAMERA\b/i,
+    codigo: '1',
     camera: 'CAMERA',
     tipoServico: 'AJUSTE CÂMERA',
     equipamento: 'Camera'
@@ -710,19 +712,40 @@ async function iniciarTesseract(img, statusEl, resultEl, outputEl) {
 
 /* ===================== IDENTIFICAÇÃO DO PROTOCOLO ===================== */
 
-function normalizarNumeroOS(valor) {
+function normalizarTextoOCR(texto) {
+  return String(texto || '')
+    // Remove acentos
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
 
-  const numero = String(valor || '')
+    // Padroniza travessões
+    .replace(/[‐‑‒–—]/g, '-')
+
+    // Deixa tudo em maiúsculo
     .toUpperCase()
-    .replace(/[OQ]/g, '0')
-    .replace(/[IL|]/g, '1')
-    .replace(/[^0-9]/g, '');
 
-  if (!/^\d{6}$/.test(numero)) {
-    return null;
-  }
+    // Variações de AJUSTE
+    .replace(/\bAJUSTAR\b/g, 'AJUSTE')
+    .replace(/\bAJUSTES\b/g, 'AJUSTE')
+    .replace(/\bAJUSTAD[OA]S?\b/g, 'AJUSTE')
 
-  return numero;
+    // Variações de MANUTENÇÃO
+    .replace(/\bMANUTENCOES\b/g, 'MANUTENCAO')
+
+    // Variações de CÂMERA
+    .replace(/\bCAMARAS?\b/g, 'CAMERA')
+    .replace(/\bCAM\b/g, 'CAMERA')
+
+    // Padroniza preposições
+    .replace(/\bDA\b/g, 'DE')
+    .replace(/\bDO\b/g, 'DE')
+
+    // Remove pontuações desnecessárias
+    .replace(/[,:;]+/g, ' ')
+
+    // Remove espaços duplicados
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 function localizarNumeroOS(linhas, indice, veiculo) {
@@ -833,53 +856,65 @@ function extrairDados(textoBruto) {
 
   for (let i = 0; i < linhas.length; i++) {
 
-    const linha = linhas[i];
+  const linhaOriginal = linhas[i];
 
-    const matchData = linha.match(/(\d{2}\/\d{2}\/\d{4})/);
+  // Normaliza o texto antes da identificação
+  const linha = normalizarTextoOCR(linhaOriginal);
 
-    if (matchData) {
-      dataAtual = matchData[1];
-    }
+  const matchData = linhaOriginal.match(/(\d{2}\/\d{2}\/\d{4})/);
 
-    // Procura qual dos 8 tipos casa nesta linha + veículo + filial
-    let tipoEncontrado = null;
-    let matchVeiculo = null;
+  if (matchData) {
+    dataAtual = matchData[1];
+  }
 
-    for (const tipo of TIPOS_SERVICO) {
-      const fullRegex = new RegExp(
-        tipo.assunto.source +
-        '\\s*[-–—]\\s*(\\d{5,6})\\s*[-–—]\\s*([A-Z]{2,3})\\b',
-        'i'
-      );
-      const m = linha.match(fullRegex);
-      if (m) {
+  let tipoEncontrado = null;
+  let matchVeiculo = null;
+
+  for (const tipo of TIPOS_SERVICO) {
+
+    const fullRegex = new RegExp(
+      tipo.assunto.source +
+      '\\s*[-:|]\\s*([0-9OQIL|](?:[\\s.]?[0-9OQIL|]){4,5})\\s*[-:|]\\s*([A-Z]{2,3})\\b',
+      'i'
+    );
+
+    const resultado = linha.match(fullRegex);
+
+    if (resultado) {
+
+      const veiculoNormalizado = normalizarDigitosOCR(resultado[1]);
+
+      if (/^\d{5,6}$/.test(veiculoNormalizado)) {
+
         tipoEncontrado = tipo;
-        matchVeiculo = m;
+
+        matchVeiculo = {
+          veiculo: veiculoNormalizado,
+          filial: resultado[2].toUpperCase()
+        };
+
         break;
       }
     }
-
-    if (!tipoEncontrado) {
-      continue;
-    }
-
-    const veiculo = matchVeiculo[1];
-    const filial  = matchVeiculo[2];
-
-    const osFinal = localizarNumeroOS(linhas, i, veiculo);
-
-    chamados.push({
-      data: dataAtual,
-      veiculo,
-      os: osFinal,
-      filial,
-      camera: null,
-      codigo: tipoEncontrado.codigo,
-      tipoServico: tipoEncontrado.tipoServico
-    });
   }
 
-  return chamados;
+  if (!tipoEncontrado || !matchVeiculo) continue;
+
+  const veiculo = matchVeiculo.veiculo;
+  const filial = matchVeiculo.filial;
+
+  const osFinal = localizarNumeroOS(linhas, i, veiculo);
+
+  chamados.push({
+    data: dataAtual,
+    veiculo,
+    os: osFinal,
+    filial,
+    camera: tipoEncontrado.camera,
+    codigo: tipoEncontrado.codigo,
+    tipoServico: tipoEncontrado.tipoServico,
+    equipamento: tipoEncontrado.equipamento
+  });
 }
 
 function gerarTSV(chamados) {
