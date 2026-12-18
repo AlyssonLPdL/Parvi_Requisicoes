@@ -748,6 +748,20 @@ function normalizarTextoOCR(texto) {
     .trim();
 }
 
+function normalizarDigitosOCR(valor) {
+  return String(valor || '')
+    .toUpperCase()
+    .replace(/[OQ]/g, '0')
+    .replace(/[IL|]/g, '1')
+    .replace(/\D/g, '');
+}
+
+function normalizarNumeroOS(valor) {
+  const numero = normalizarDigitosOCR(valor);
+
+  return /^\d{6}$/.test(numero) ? numero : null;
+}
+
 function localizarNumeroOS(linhas, indice, veiculo) {
 
   const indices = [];
