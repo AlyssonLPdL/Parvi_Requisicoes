@@ -905,7 +905,7 @@ function extrairDados(textoBruto) {
 
   const osFinal = localizarNumeroOS(linhas, i, veiculo);
 
-  chamados.push({
+    chamados.push({
     data: dataAtual,
     veiculo,
     os: osFinal,
@@ -915,6 +915,11 @@ function extrairDados(textoBruto) {
     tipoServico: tipoEncontrado.tipoServico,
     equipamento: tipoEncontrado.equipamento
   });
+
+  }
+
+  return chamados;
+
 }
 
 function gerarTSV(chamados) {
@@ -1019,13 +1024,35 @@ function renderCopysFilial(chamados) {
 
 function copiarTexto(idTextarea, event) {
   const textarea = document.getElementById(idTextarea);
-  if(!textarea) return;
-  textarea.select();
-  document.execCommand('copy');
-  window.getSelection().removeAllRanges();
 
-  const btn = event.target;
-  const textoOriginal = btn.textContent;
-  btn.textContent = 'Copiado!';
-  setTimeout(() => btn.textContent = textoOriginal, 2000);
+  if (!textarea) {
+    console.error('Campo não encontrado:', idTextarea);
+    return;
+  }
+
+  textarea.focus();
+  textarea.select();
+  textarea.setSelectionRange(0, textarea.value.length);
+
+  let copiado = false;
+
+  try {
+    copiado = document.execCommand('copy');
+  } catch (erro) {
+    console.error('Erro ao copiar:', erro);
+  }
+
+  const btn = event?.currentTarget || event?.target;
+
+  if (btn && copiado) {
+    const textoOriginal = btn.textContent;
+    btn.textContent = 'Copiado!';
+
+    setTimeout(() => {
+      btn.textContent = textoOriginal;
+    }, 2000);
+  }
 }
+
+// Disponibiliza a função para os onclick do HTML
+window.copiarTexto = copiarTexto;
