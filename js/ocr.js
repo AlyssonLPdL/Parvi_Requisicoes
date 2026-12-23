@@ -90,6 +90,9 @@ const TIPOS_SERVICO = [
 let ocrProcessando = false;
 let ocrFila = [];
 let ocrFilaId = 0;
+// Exibe apenas os chamados do print/batch atual (TSV e Copy por Filial).
+// A Mensagem acumulada continua lendo do histórico persistente.
+let chamadosImagemAtual = [];
 
 document.addEventListener('DOMContentLoaded', () => {
   sincronizarChecklistMarcadosComOCR();
@@ -222,6 +225,7 @@ function adicionarAoHistorico(novosChamados) {
 function limparHistoricoOCR() {
   if (confirm('Tem certeza que deseja limpar todo o histórico de chamados lidos? Os itens marcados no checklist serão desmarcados.')) {
     localStorage.removeItem('historico_chamados_ocr');
+    chamadosImagemAtual = []; // também limpa o que está sendo exibido
     if (typeof getChecklist === 'function' && typeof salvarChecklistDB === 'function') {
       const lista = getChecklist().map(item => ({ ...item, checked: false }));
       salvarChecklistDB(lista);
@@ -278,15 +282,40 @@ function chamadoDoChecklist(item) {
   };
 }
 
+/* ===================== EXIBIÇÃO (TSV / COPY POR FILIAL) ===================== */
+
+/**
+ * Monta a lista exibida em TSV e Copy por Filial.
+ * - Usa apenas os chamados do print/batch atual (`chamadosImagemAtual`).
+ * - Adiciona itens do checklist que NÃO estejam representados por um chamado
+ *   "real" do print atual (para não duplicar).
+ * A Mensagem acumulada NÃO usa esta função — ela lê do histórico completo.
+ */
+function obterChamadosParaExibicao() {
+  const checklist = getHistorico().filter(c => c.origem === 'checklist');
+  const lista = [...chamadosImagemAtual];
+
+  for (const item of checklist) {
+    const jaTemReal = lista.some(c =>
+      String(c.veiculo) === String(item.veiculo) &&
+      String(c.filial) === String(item.filial) &&
+      String(c.tipoServico) === String(item.tipoServico)
+    );
+    if (!jaTemReal) lista.push(item);
+  }
+
+  return ordenarChamadosPorOS(lista);
+}
+
 function sincronizarSaidasOCR() {
-  const historico = ordenarChamadosPorOS(getHistorico());
+  const chamadosExibicao = obterChamadosParaExibicao();
   const resultado = document.getElementById('ocr-resultado');
   const output = document.getElementById('ocr-output');
 
-  if (output) output.value = historico.length ? gerarTSV(historico) : '';
-  atualizarMensagemAcumulada();
-  renderCopysFilial(historico);
-  if (resultado) resultado.classList.toggle('hidden', historico.length === 0);
+  if (output) output.value = chamadosExibicao.length ? gerarTSV(chamadosExibicao) : '';
+  atualizarMensagemAcumulada();        // continua lendo o histórico persistente
+  renderCopysFilial(chamadosExibicao); // apenas o print/batch atual
+  if (resultado) resultado.classList.toggle('hidden', chamadosExibicao.length === 0);
 }
 
 function sincronizarChecklistComOCR(item, marcado) {
@@ -514,6 +543,10 @@ function processarTextoPuro(texto) {
 
   if (chamados.length > 0) {
     const chamadosOrdenados = ordenarChamadosPorOS(chamados);
+
+    // Texto colado é um "novo print": reseta a exibição (TSV / Copy por Filial)
+    chamadosImagemAtual = removerDuplicadosPorIdentidade(chamadosOrdenados);
+
     adicionarAoHistorico(chamadosOrdenados);
     sincronizarSaidasOCR();
     statusEl.classList.add('hidden');
@@ -594,6 +627,11 @@ async function processarFilaOCR() {
 function processarImagensOCR(files) {
   const imagens = [...files].filter(file => file && file.type.startsWith('image/'));
   if (!imagens.length) return;
+
+  // Novo print/batch -> reseta o que é exibido em TSV e Copy por Filial.
+  // (A Mensagem acumulada continua usando o histórico persistente.)
+  chamadosImagemAtual = [];
+
   imagens.slice(0, 20).forEach(file => {
     ocrFila.push({
       id: ++ocrFilaId,
@@ -711,6 +749,13 @@ async function iniciarTesseract(img, statusEl, resultEl, outputEl) {
 
   const chamadosFinais = removerDuplicadosPorIdentidade(chamados);
   const chamadosOrdenados = ordenarChamadosPorOS(chamadosFinais);
+
+  // Vai acumulando dentro do MESMO batch (drop de várias imagens de uma vez).
+  // O reset acontece em processarImagensOCR/processarTextoPuro.
+  chamadosImagemAtual = removerDuplicadosPorIdentidade([
+    ...chamadosImagemAtual,
+    ...chamadosOrdenados
+  ]);
 
   adicionarAoHistorico(chamadosOrdenados);
   sincronizarSaidasOCR();
