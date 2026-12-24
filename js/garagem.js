@@ -2,7 +2,6 @@
 
 /* ===================== GARAGEM PE ===================== */
 
-// Endereço procurado (ambas as partes precisam aparecer na Localização)
 const GARAGEM_PE_LOCALIZACAO_PARTS = ['avenida recife', 'ibura'];
 
 function normalizarTexto(s) {
@@ -12,52 +11,128 @@ function normalizarTexto(s) {
     .toLowerCase();
 }
 
-function temCabecalho(linha) {
-  const cols = linha.split('\t');
-  return cols.some(c => {
-    const t = c.trim();
-    return t !== '' && !/^\d+$/.test(t) && !/^\d{2}\/\d{2}\/\d{4}/.test(t);
-  });
+/* ---------- Parser TSV (aspas + newline dentro da célula) ---------- */
+function parseTSV(texto) {
+  const s = String(texto || '').replace(/\r\n?/g, '\n');
+  const rows = [];
+  let row = [];
+  let cell = '';
+  let inQuotes = false;
+
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (inQuotes) {
+      if (ch === '"') {
+        if (s[i + 1] === '"') { cell += '"'; i++; }
+        else inQuotes = false;
+      } else {
+        cell += ch;
+      }
+    } else {
+      if (ch === '"' && cell.length === 0) {
+        inQuotes = true;
+      } else if (ch === '\t') {
+        row.push(cell);
+        cell = '';
+      } else if (ch === '\n') {
+        row.push(cell);
+        cell = '';
+        rows.push(row);
+        row = [];
+      } else {
+        cell += ch;
+      }
+    }
+  }
+  row.push(cell);
+  if (row.length > 1 || row[0] !== '') rows.push(row);
+  return rows;
 }
 
-function acharIndiceColuna(header, nomes) {
-  const h = header.map(c => normalizarTexto(c));
-  for (let i = 0; i < h.length; i++) {
-    for (const nome of nomes) {
-      if (h[i] === nome || h[i].includes(nome)) return i;
+/* ---------- Cabeçalho: primeira célula tem letra => header ---------- */
+function pareceCabecalho(cols) {
+  const first = String(cols[0] || '').trim();
+  if (/^\d+$/.test(first)) return false;
+  if (/^\d{1,2}\/\d{1,2}\/\d{2,4}/.test(first)) return false;
+  return /[a-zA-ZÀ-ÿ]/.test(first);
+}
+
+function acharIndiceColuna(header, nomes, opcoes = {}) {
+  const h = header.map(c => normalizarTexto(c).trim());
+  const excluir = (opcoes.excluir || []).map(normalizarTexto);
+
+  // 1) match exato
+  for (const nome of nomes) {
+    const n = normalizarTexto(nome);
+    for (let i = 0; i < h.length; i++) {
+      if (h[i] === n) return i;
+    }
+  }
+  // 2) match parcial, respeitando exclusões
+  for (const nome of nomes) {
+    const n = normalizarTexto(nome);
+    for (let i = 0; i < h.length; i++) {
+      if (h[i].includes(n) && !excluir.some(e => h[i].includes(e))) return i;
     }
   }
   return -1;
 }
 
-function parseVeiculosGaragem(texto) {
-  const linhas = String(texto || '')
-    .replace(/\r\n?/g, '\n')
-    .split('\n')
-    .map(l => l.replace(/\s+$/, ''))
-    .filter(l => l.trim());
+/* ---------- Junta linhas quebradas por descrição sem aspas ---------- */
+function mergeLinhasQuebradas(rows, expectedCols) {
+  const out = [];
+  let pending = null;
 
-  if (!linhas.length) return [];
+  for (const row of rows) {
+    const first = String(row[0] || '').trim();
+    const pareceNovoRegistro =
+      /^\d{1,2}\/\d{1,2}\/\d{2,4}/.test(first) ||
+      /^\d{5,7}$/.test(first);
+
+    if (pending && pending.length < expectedCols && !pareceNovoRegistro) {
+      const lastIdx = pending.length - 1;
+      const cont = row[0] || '';
+      pending[lastIdx] = pending[lastIdx]
+        ? pending[lastIdx] + '\n' + cont
+        : cont;
+      for (let i = 1; i < row.length; i++) pending.push(row[i]);
+    } else {
+      if (pending) out.push(pending);
+      pending = [...row];
+    }
+  }
+  if (pending) out.push(pending);
+  return out;
+}
+
+/* ===================== VEÍCULOS DA GARAGEM ===================== */
+
+function parseVeiculosGaragem(texto) {
+  let rows = parseTSV(texto);
+  if (!rows.length) return [];
 
   let idxVeiculo = 0;
   let idxLocalizacao = 3;
   let inicio = 0;
+  let expectedCols = rows[0].length;
 
-  if (temCabecalho(linhas[0])) {
-    const header = linhas[0].split('\t');
+  if (pareceCabecalho(rows[0])) {
+    const header = rows[0];
+    expectedCols = header.length;
     const iV = acharIndiceColuna(header, ['agrupamento']);
-    const iL = acharIndiceColuna(header, ['localiza']);
+    const iL = acharIndiceColuna(header, ['localizacao', 'localiza']);
     if (iV !== -1) idxVeiculo = iV;
     if (iL !== -1) idxLocalizacao = iL;
     inicio = 1;
   }
 
+  rows = rows.slice(inicio);
+  rows = mergeLinhasQuebradas(rows, expectedCols);
+
   const veiculos = [];
-  for (let i = inicio; i < linhas.length; i++) {
-    const cols = linhas[i].split('\t');
+  for (const cols of rows) {
     const veiculo = String(cols[idxVeiculo] || '').replace(/\D/g, '');
     if (!veiculo) continue;
-
     veiculos.push({
       veiculo,
       localizacao: String(cols[idxLocalizacao] || '').trim()
@@ -71,82 +146,102 @@ function isLocalizacaoPE(localizacao) {
   return GARAGEM_PE_LOCALIZACAO_PARTS.every(parte => t.includes(parte));
 }
 
+/* ===================== CHAMADOS ===================== */
+
 function parseChamadosGaragem(texto) {
-  const linhas = String(texto || '')
-    .replace(/\r\n?/g, '\n')
-    .split('\n')
-    .map(l => l.replace(/\s+$/, ''))
-    .filter(l => l.trim());
+  let rows = parseTSV(texto);
+  if (!rows.length) return [];
 
-  if (!linhas.length) return [];
-
-  // Defaults (fallback posicional caso o cabeçalho não venha)
+  // Fallback posicional (usado só se o cabeçalho não vier)
   let idxData = 0;
   let idxVeiculo = 1;
   let idxOS = 2;
   let idxEquip = 4;
   let idxDesc = 6;
-  let idxSituacao = 20;
-  let idxStatus = 19;
-  let idxDataResol = 17;
-  let idxDias = 18;
+  let idxSituacao = 23;
+  let idxStatus = 22;
+  let idxDataResol = 20;
+  let idxDias = 21;
   let inicio = 0;
+  let expectedCols = rows[0].length;
 
-  if (temCabecalho(linhas[0])) {
-    const header = linhas[0].split('\t');
+  if (pareceCabecalho(rows[0])) {
+    const header = rows[0];
+    expectedCols = header.length;
     const map = {
-      data: acharIndiceColuna(header, ['data']),
-      veiculo: acharIndiceColuna(header, ['veiculo']),
-      os: acharIndiceColuna(header, ['o. s', 'o.s', 'ordem']),
-      equip: acharIndiceColuna(header, ['equipamento']),
-      desc: acharIndiceColuna(header, ['descricao']),
-      situacao: acharIndiceColuna(header, ['situa']),
-      status: acharIndiceColuna(header, ['status']),
-      dataResol: acharIndiceColuna(header, ['data resolu']),
-      dias: acharIndiceColuna(header, ['dias'])
+      data:       acharIndiceColuna(header, ['data']),
+      veiculo:    acharIndiceColuna(header, ['veiculo']),
+      os:         acharIndiceColuna(header, ['n° o. s', 'o. s', 'o.s', 'ordem']),
+      equip:      acharIndiceColuna(header, ['equipamento']),
+      desc:       acharIndiceColuna(header, ['descricao'], { excluir: ['cod'] }),
+      situacao:   acharIndiceColuna(header, ['situacao']),
+      status:     acharIndiceColuna(header, ['status']),
+      dataResol:  acharIndiceColuna(header, ['data resolucao', 'data resolu']),
+      dias:       acharIndiceColuna(header, ['dias'])
     };
-    if (map.data !== -1) idxData = map.data;
-    if (map.veiculo !== -1) idxVeiculo = map.veiculo;
-    if (map.os !== -1) idxOS = map.os;
-    if (map.equip !== -1) idxEquip = map.equip;
-    if (map.desc !== -1) idxDesc = map.desc;
-    if (map.situacao !== -1) idxSituacao = map.situacao;
-    if (map.status !== -1) idxStatus = map.status;
+    if (map.data      !== -1) idxData      = map.data;
+    if (map.veiculo   !== -1) idxVeiculo   = map.veiculo;
+    if (map.os        !== -1) idxOS        = map.os;
+    if (map.equip     !== -1) idxEquip     = map.equip;
+    if (map.desc      !== -1) idxDesc      = map.desc;
+    if (map.situacao  !== -1) idxSituacao  = map.situacao;
+    if (map.status    !== -1) idxStatus    = map.status;
     if (map.dataResol !== -1) idxDataResol = map.dataResol;
-    if (map.dias !== -1) idxDias = map.dias;
+    if (map.dias      !== -1) idxDias      = map.dias;
     inicio = 1;
   }
 
+  rows = rows.slice(inicio);
+  rows = mergeLinhasQuebradas(rows, expectedCols);
+
   const chamados = [];
-  for (let i = inicio; i < linhas.length; i++) {
-    const cols = linhas[i].split('\t');
+  for (const cols of rows) {
     const veiculo = String(cols[idxVeiculo] || '').replace(/\D/g, '');
     if (!veiculo) continue;
 
     chamados.push({
-      data: String(cols[idxData] || '').trim(),
+      data:          String(cols[idxData]      || '').trim(),
       veiculo,
-      os: String(cols[idxOS] || '').trim(),
-      equipamento: String(cols[idxEquip] || '').trim(),
-      descricao: String(cols[idxDesc] || '').trim(),
-      situacao: String(cols[idxSituacao] || '').trim(),
-      status: String(cols[idxStatus] || '').trim(),
+      os:            String(cols[idxOS]        || '').trim(),
+      equipamento:   String(cols[idxEquip]     || '').trim(),
+      descricao:     String(cols[idxDesc]      || '').replace(/\s+/g, ' ').trim(),
+      situacao:      String(cols[idxSituacao]  || '').trim(),
+      status:        String(cols[idxStatus]    || '').trim(),
       dataResolucao: String(cols[idxDataResol] || '').trim(),
-      dias: String(cols[idxDias] || '').trim()
+      dias:          String(cols[idxDias]      || '').trim()
     });
   }
   return chamados;
 }
 
+/* ---------- Regra de "aberto" ---------- */
 function isChamadoAberto(chamado) {
-  const sit = normalizarTexto(chamado.situacao);
-  const status = normalizarTexto(chamado.status);
+  const situacao = normalizarTexto(chamado.situacao).trim();
+  const status   = normalizarTexto(chamado.status).trim();
   const dataResol = String(chamado.dataResolucao || '').trim();
 
+  // Tem data de resolução preenchida -> fechado
   if (dataResol) return false;
-  if (sit.includes('abert') || status.includes('pendente')) return true;
+
+  const tokensFechado = [
+    'fechad', 'conclu', 'cancel', 'resolv', 'finaliz', 'encerrad'
+  ];
+
+  if (tokensFechado.some(t => situacao.includes(t))) return false;
+  if (tokensFechado.some(t => status.includes(t)))   return false;
+
+  // Status "Ok" isolado não fecha sozinho; precisa da situação indicar
+  // (no seu exemplo real: Status=Ok + Situação=Fechada + Data Resolução).
+  if (status === 'ok' && !situacao.includes('abert') && !situacao.includes('pendente')) {
+    // Se tem "Ok" no status e não tem nada aberto na situação -> considera fechado
+    return false;
+  }
+
+  // Sem data de resolução e sem marcação explícita de fechado -> aberto
   return true;
 }
+
+/* ===================== PROCESSAMENTO ===================== */
 
 function processarGaragem() {
   const textoVeic = document.getElementById('garagem-veiculos')?.value || '';
@@ -158,16 +253,16 @@ function processarGaragem() {
   const veiculosPE = veiculos.filter(v => isLocalizacaoPE(v.localizacao));
   const numerosPE = new Set(veiculosPE.map(v => v.veiculo));
 
-  // Todos os chamados abertos de veículos que estão em PE (sem filtro de equipamento)
+  // Todos os chamados ABERTOS de veículos que estão em PE (sem filtro de equipamento)
   const chamadosPE = chamados.filter(c =>
     numerosPE.has(c.veiculo) &&
     isChamadoAberto(c)
   );
 
   window._garagemUltimoResultado = {
-    totalGaragem: veiculos.length,
-    totalGaragemPE: veiculosPE.length,
-    totalChamados: chamados.length,
+    totalGaragem:    veiculos.length,
+    totalGaragemPE:  veiculosPE.length,
+    totalChamados:   chamados.length,
     chamadosPE
   };
 
