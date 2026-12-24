@@ -322,7 +322,7 @@
           <div class="page-header-text">
             <span class="eyebrow">Veículos parados com chamado aberto</span>
             <h1>Garagem PE</h1>
-            <p>Cruza a lista do rastreador com os chamados abertos e devolve apenas os veículos de PE com chamado de câmera em aberto.</p>
+            <p>Cole a lista manual de veículos que estão na garagem e os chamados abertos. O sistema devolve só os que têm chamado em aberto.</p>
           </div>
           <div class="page-header-meta">
             <span class="pill pill-info">Validação</span>
@@ -333,12 +333,12 @@
           <aside class="process-rail" aria-label="Etapas do processamento Garagem PE">
             <span class="rail-title">Fluxo Garagem</span>
             <ol class="rail-steps">
-              <li><span>01</span><div><strong>Importar veículos</strong><small>Lista do rastreador com localização</small></div></li>
+              <li><span>01</span><div><strong>Listar veículos</strong><small>Números da garagem, separados por vírgula, ponto, traço, barra ou linha</small></div></li>
               <li><span>02</span><div><strong>Importar chamados</strong><small>Chamados abertos do sistema</small></div></li>
-              <li><span>03</span><div><strong>Processar</strong><small>Filtra PE + câmera + aberto</small></div></li>
+              <li><span>03</span><div><strong>Processar</strong><small>Cruza a lista só com chamados em aberto</small></div></li>
               <li><span>04</span><div><strong>Baixar PDF</strong><small>Veículo, O.S., equipamento, descrição</small></div></li>
             </ol>
-            <p class="rail-note">Só entram veículos cuja localização contenha <strong>Avenida Recife</strong> e <strong>Ibura</strong>.</p>
+            <p class="rail-note">Aceita <strong>34555, 56009. 76888/25005</strong> e também um por linha. Só dígitos importam.</p>
           </aside>
 
           <div class="workflow-main">
@@ -346,10 +346,10 @@
               <div class="input-card source-card">
                 <div class="input-head">
                   <span class="step">01</span>
-                  <div class="input-titles"><h2>Veículos na garagem</h2><p>Lista do rastreador (Agrupamento · Localização · …)</p></div>
+                  <div class="input-titles"><h2>Veículos na garagem</h2><p>Números separados por vírgula, ponto, traço, barra ou linha</p></div>
                   <span class="source-tag">Garagem</span>
                 </div>
-                <textarea id="garagem-veiculos" rows="10" spellcheck="false" placeholder="Cole aqui a planilha do rastreador..."></textarea>
+                <textarea id="garagem-veiculos" rows="10" spellcheck="false" placeholder="Ex.: 34555, 56009. 76888/25005&#10;67008"></textarea>
               </div>
               <div class="input-card source-card">
                 <div class="input-head">
