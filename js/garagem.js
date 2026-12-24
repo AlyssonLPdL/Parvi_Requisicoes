@@ -62,14 +62,12 @@ function acharIndiceColuna(header, nomes, opcoes = {}) {
   const h = header.map(c => normalizarTexto(c).trim());
   const excluir = (opcoes.excluir || []).map(normalizarTexto);
 
-  // 1) match exato
   for (const nome of nomes) {
     const n = normalizarTexto(nome);
     for (let i = 0; i < h.length; i++) {
       if (h[i] === n) return i;
     }
   }
-  // 2) match parcial, respeitando exclusões
   for (const nome of nomes) {
     const n = normalizarTexto(nome);
     for (let i = 0; i < h.length; i++) {
@@ -79,7 +77,6 @@ function acharIndiceColuna(header, nomes, opcoes = {}) {
   return -1;
 }
 
-/* ---------- Junta linhas quebradas (descrição sem aspas) ---------- */
 function mergeLinhasQuebradas(rows, expectedCols) {
   const out = [];
   let pending = null;
@@ -108,11 +105,6 @@ function mergeLinhasQuebradas(rows, expectedCols) {
 
 /* ===================== LISTA MANUAL DE VEÍCULOS ===================== */
 
-/**
- * Aceita números separados por vírgula, ponto, traço, barra,
- * espaço, tab ou quebra de linha. Só interessa o que é dígito.
- * Ex.: "34555, 56009. 76888/25005\n67008"
- */
 function parseListaVeiculos(texto) {
   const tokens = String(texto || '')
     .split(/[^\d]+/)
@@ -127,7 +119,6 @@ function parseChamadosGaragem(texto) {
   let rows = parseTSV(texto);
   if (!rows.length) return [];
 
-  // Fallback posicional (usado só se o cabeçalho não vier)
   let idxData = 0;
   let idxVeiculo = 1;
   let idxOS = 2;
@@ -189,26 +180,40 @@ function parseChamadosGaragem(texto) {
   return chamados;
 }
 
-/* ---------- Regra de "aberto": Data Resolução + Status + Situação ---------- */
 function isChamadoAberto(chamado) {
   const situacao = normalizarTexto(chamado.situacao).trim();
   const status   = normalizarTexto(chamado.status).trim();
   const dataResol = String(chamado.dataResolucao || '').trim();
 
-  // 1) Tem data de resolução preenchida -> fechado
   if (dataResol) return false;
 
-  // 2) Situação ou Status indicam fechamento
   const fechadoTokens = ['fechad', 'conclu', 'cancel', 'resolv', 'finaliz', 'encerrad'];
   if (fechadoTokens.some(t => situacao.includes(t))) return false;
   if (fechadoTokens.some(t => status.includes(t)))   return false;
 
-  // 3) Status "Ok" isolado, sem "aberta"/"pendente" na situação -> fechado
   if (status === 'ok' && !situacao.includes('abert') && !situacao.includes('pendente')) {
     return false;
   }
 
   return true;
+}
+
+/* ===================== AGRUPAMENTO ===================== */
+
+function agruparPorProblema(chamados) {
+  const mapa = new Map();
+  for (const c of chamados) {
+    const chave = (c.descricao || 'SEM DESCRIÇÃO').trim() || 'SEM DESCRIÇÃO';
+    if (!mapa.has(chave)) mapa.set(chave, []);
+    mapa.get(chave).push(c);
+  }
+  // Ordena grupos: mais chamados primeiro, depois alfabético
+  return [...mapa.entries()]
+    .sort((a, b) => {
+      if (b[1].length !== a[1].length) return b[1].length - a[1].length;
+      return a[0].localeCompare(b[0], 'pt-BR');
+    })
+    .map(([problema, lista]) => ({ problema, chamados: lista }));
 }
 
 /* ===================== PROCESSAMENTO ===================== */
@@ -337,6 +342,8 @@ function renderResultadoGaragem(resultado) {
   box.appendChild(card);
 }
 
+/* ===================== PDF AGRUPADO POR PROBLEMA ===================== */
+
 function baixarPDFGaragem() {
   const resultado = window._garagemUltimoResultado;
   if (!resultado || !resultado.chamadosAbertos.length) {
@@ -351,33 +358,103 @@ function baixarPDFGaragem() {
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
 
+  const grupos = agruparPorProblema(resultado.chamadosAbertos);
+
+  /* Cabeçalho geral */
+  doc.setFillColor(59, 130, 246);
+  doc.rect(0, 0, 297, 22, 'F');
+  doc.setTextColor(255, 255, 255);
   doc.setFontSize(16);
-  doc.text('Garagem PE — Chamados em aberto', 14, 15);
-  doc.setFontSize(10);
-  doc.text(`Gerado em ${new Date().toLocaleString('pt-BR')}`, 14, 22);
+  doc.text('Garagem PE — Chamados em aberto', 14, 12);
+  doc.setFontSize(9);
+  doc.text(
+    `Gerado em ${new Date().toLocaleString('pt-BR')}  ·  ` +
+    `${resultado.chamadosAbertos.length} chamado(s) em ${grupos.length} grupo(s) de problema`,
+    14, 18
+  );
 
-  const body = resultado.chamadosAbertos.map(c => [
-    c.veiculo,
-    c.os || 'S/N',
-    c.equipamento,
-    c.descricao,
-    c.dias || 'Em aberto'
-  ]);
+  doc.setTextColor(0, 0, 0);
 
-  doc.autoTable({
-    startY: 28,
-    head: [['Veículo', 'O.S.', 'Equipamento', 'Descrição', 'Tempo até resolução']],
-    body,
-    styles: { fontSize: 8, cellPadding: 2, overflow: 'linebreak' },
-    headStyles: { fillColor: [59, 130, 246], textColor: 255 },
-    columnStyles: {
-      0: { cellWidth: 22 },
-      1: { cellWidth: 24 },
-      2: { cellWidth: 28 },
-      3: { cellWidth: 'auto' },
-      4: { cellWidth: 34 }
+  let y = 30;
+
+  grupos.forEach((grupo, idx) => {
+    // Garante espaço mínimo para o título + cabeçalho da tabela
+    if (y > 250) {
+      doc.addPage();
+      y = 20;
     }
+
+    /* Faixa de título do grupo */
+    doc.setFillColor(240, 244, 248);
+    doc.rect(14, y - 6, 269, 8, 'F');
+    doc.setFontSize(11);
+    doc.setFont(undefined, 'bold');
+    doc.setTextColor(30, 64, 175);
+    doc.text(`${idx + 1}. ${grupo.problema}`, 17, y);
+    doc.setFont(undefined, 'normal');
+    doc.setTextColor(0, 0, 0);
+
+    doc.setFontSize(9);
+    doc.setTextColor(100, 100, 100);
+    doc.text(
+      `${grupo.chamados.length} chamado(s)`,
+      280,
+      y,
+      { align: 'right' }
+    );
+    doc.setTextColor(0, 0, 0);
+
+    y += 6;
+
+    /* Tabela do grupo */
+    doc.autoTable({
+      startY: y,
+      margin: { left: 14, right: 14 },
+      head: [['Veículo', 'O.S.', 'Equipamento', 'Tempo até resolução']],
+      body: grupo.chamados.map(c => [
+        c.veiculo,
+        c.os || 'S/N',
+        c.equipamento,
+        c.dias || 'Em aberto'
+      ]),
+      styles: {
+        fontSize: 8.5,
+        cellPadding: 2.5,
+        overflow: 'linebreak',
+        lineColor: [220, 226, 235],
+        lineWidth: 0.2
+      },
+      headStyles: {
+        fillColor: [59, 130, 246],
+        textColor: 255,
+        fontStyle: 'bold'
+      },
+      alternateRowStyles: { fillColor: [248, 250, 252] },
+      columnStyles: {
+        0: { cellWidth: 25 },
+        1: { cellWidth: 30 },
+        2: { cellWidth: 45 },
+        3: { cellWidth: 'auto' }
+      },
+      theme: 'grid'
+    });
+
+    y = doc.lastAutoTable.finalY + 10;
   });
+
+  /* Rodapé com numeração de páginas */
+  const totalPaginas = doc.internal.getNumberOfPages();
+  for (let p = 1; p <= totalPaginas; p++) {
+    doc.setPage(p);
+    doc.setFontSize(8);
+    doc.setTextColor(120, 120, 120);
+    doc.text(
+      `Página ${p} de ${totalPaginas}`,
+      283,
+      205,
+      { align: 'right' }
+    );
+  }
 
   doc.save(`garagem-pe-${new Date().toISOString().slice(0, 10)}.pdf`);
 }
