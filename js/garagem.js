@@ -2,13 +2,15 @@
 
 /* ===================== GARAGEM PE ===================== */
 
-const GARAGEM_PE_LOCALIZACAO_PARTS = ['avenida recife', 'ibura'];
-
 function normalizarTexto(s) {
   return String(s || '')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase();
+}
+
+function normalizarVeiculo(v) {
+  return String(v || '').replace(/\D/g, '').replace(/^0+/, '');
 }
 
 /* ---------- Parser TSV (aspas + newline dentro da célula) ---------- */
@@ -49,7 +51,6 @@ function parseTSV(texto) {
   return rows;
 }
 
-/* ---------- Cabeçalho: primeira célula tem letra => header ---------- */
 function pareceCabecalho(cols) {
   const first = String(cols[0] || '').trim();
   if (/^\d+$/.test(first)) return false;
@@ -78,7 +79,7 @@ function acharIndiceColuna(header, nomes, opcoes = {}) {
   return -1;
 }
 
-/* ---------- Junta linhas quebradas por descrição sem aspas ---------- */
+/* ---------- Junta linhas quebradas (descrição sem aspas) ---------- */
 function mergeLinhasQuebradas(rows, expectedCols) {
   const out = [];
   let pending = null;
@@ -105,45 +106,19 @@ function mergeLinhasQuebradas(rows, expectedCols) {
   return out;
 }
 
-/* ===================== VEÍCULOS DA GARAGEM ===================== */
+/* ===================== LISTA MANUAL DE VEÍCULOS ===================== */
 
-function parseVeiculosGaragem(texto) {
-  let rows = parseTSV(texto);
-  if (!rows.length) return [];
-
-  let idxVeiculo = 0;
-  let idxLocalizacao = 3;
-  let inicio = 0;
-  let expectedCols = rows[0].length;
-
-  if (pareceCabecalho(rows[0])) {
-    const header = rows[0];
-    expectedCols = header.length;
-    const iV = acharIndiceColuna(header, ['agrupamento']);
-    const iL = acharIndiceColuna(header, ['localizacao', 'localiza']);
-    if (iV !== -1) idxVeiculo = iV;
-    if (iL !== -1) idxLocalizacao = iL;
-    inicio = 1;
-  }
-
-  rows = rows.slice(inicio);
-  rows = mergeLinhasQuebradas(rows, expectedCols);
-
-  const veiculos = [];
-  for (const cols of rows) {
-    const veiculo = String(cols[idxVeiculo] || '').replace(/\D/g, '');
-    if (!veiculo) continue;
-    veiculos.push({
-      veiculo,
-      localizacao: String(cols[idxLocalizacao] || '').trim()
-    });
-  }
-  return veiculos;
-}
-
-function isLocalizacaoPE(localizacao) {
-  const t = normalizarTexto(localizacao);
-  return GARAGEM_PE_LOCALIZACAO_PARTS.every(parte => t.includes(parte));
+/**
+ * Aceita números separados por vírgula, ponto, traço, barra,
+ * espaço, tab ou quebra de linha. Só interessa o que é dígito.
+ * Ex.: "34555, 56009. 76888/25005\n67008"
+ */
+function parseListaVeiculos(texto) {
+  const tokens = String(texto || '')
+    .split(/[^\d]+/)
+    .map(normalizarVeiculo)
+    .filter(t => t.length >= 4 && t.length <= 7);
+  return [...new Set(tokens)];
 }
 
 /* ===================== CHAMADOS ===================== */
@@ -196,7 +171,7 @@ function parseChamadosGaragem(texto) {
 
   const chamados = [];
   for (const cols of rows) {
-    const veiculo = String(cols[idxVeiculo] || '').replace(/\D/g, '');
+    const veiculo = normalizarVeiculo(cols[idxVeiculo]);
     if (!veiculo) continue;
 
     chamados.push({
@@ -214,30 +189,25 @@ function parseChamadosGaragem(texto) {
   return chamados;
 }
 
-/* ---------- Regra de "aberto" ---------- */
+/* ---------- Regra de "aberto": Data Resolução + Status + Situação ---------- */
 function isChamadoAberto(chamado) {
   const situacao = normalizarTexto(chamado.situacao).trim();
   const status   = normalizarTexto(chamado.status).trim();
   const dataResol = String(chamado.dataResolucao || '').trim();
 
-  // Tem data de resolução preenchida -> fechado
+  // 1) Tem data de resolução preenchida -> fechado
   if (dataResol) return false;
 
-  const tokensFechado = [
-    'fechad', 'conclu', 'cancel', 'resolv', 'finaliz', 'encerrad'
-  ];
+  // 2) Situação ou Status indicam fechamento
+  const fechadoTokens = ['fechad', 'conclu', 'cancel', 'resolv', 'finaliz', 'encerrad'];
+  if (fechadoTokens.some(t => situacao.includes(t))) return false;
+  if (fechadoTokens.some(t => status.includes(t)))   return false;
 
-  if (tokensFechado.some(t => situacao.includes(t))) return false;
-  if (tokensFechado.some(t => status.includes(t)))   return false;
-
-  // Status "Ok" isolado não fecha sozinho; precisa da situação indicar
-  // (no seu exemplo real: Status=Ok + Situação=Fechada + Data Resolução).
+  // 3) Status "Ok" isolado, sem "aberta"/"pendente" na situação -> fechado
   if (status === 'ok' && !situacao.includes('abert') && !situacao.includes('pendente')) {
-    // Se tem "Ok" no status e não tem nada aberto na situação -> considera fechado
     return false;
   }
 
-  // Sem data de resolução e sem marcação explícita de fechado -> aberto
   return true;
 }
 
@@ -247,23 +217,20 @@ function processarGaragem() {
   const textoVeic = document.getElementById('garagem-veiculos')?.value || '';
   const textoCham = document.getElementById('garagem-chamados')?.value || '';
 
-  const veiculos = parseVeiculosGaragem(textoVeic);
+  const listaVeiculos = parseListaVeiculos(textoVeic);
   const chamados = parseChamadosGaragem(textoCham);
 
-  const veiculosPE = veiculos.filter(v => isLocalizacaoPE(v.localizacao));
-  const numerosPE = new Set(veiculosPE.map(v => v.veiculo));
+  const setVeiculos = new Set(listaVeiculos);
 
-  // Todos os chamados ABERTOS de veículos que estão em PE (sem filtro de equipamento)
-  const chamadosPE = chamados.filter(c =>
-    numerosPE.has(c.veiculo) &&
+  const chamadosAbertos = chamados.filter(c =>
+    setVeiculos.has(c.veiculo) &&
     isChamadoAberto(c)
   );
 
   window._garagemUltimoResultado = {
-    totalGaragem:    veiculos.length,
-    totalGaragemPE:  veiculosPE.length,
-    totalChamados:   chamados.length,
-    chamadosPE
+    totalLista: listaVeiculos.length,
+    totalChamados: chamados.length,
+    chamadosAbertos
   };
 
   renderResultadoGaragem(window._garagemUltimoResultado);
@@ -290,34 +257,30 @@ function renderResultadoGaragem(resultado) {
       <span class="step">Σ</span>
       <div class="input-titles">
         <h2>Resumo</h2>
-        <p>Veículos em PE com chamado em aberto</p>
+        <p>Veículos da lista que possuem chamado em aberto</p>
       </div>
     </div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:14px">
       <div style="padding:14px;border-radius:10px;background:rgba(59,130,246,0.10);border:1px solid rgba(59,130,246,0.25)">
-        <strong style="display:block;font-size:1.6rem">${resultado.totalGaragem}</strong>
-        <span style="font-size:0.8rem;opacity:0.75">linhas na garagem</span>
-      </div>
-      <div style="padding:14px;border-radius:10px;background:rgba(59,130,246,0.10);border:1px solid rgba(59,130,246,0.25)">
-        <strong style="display:block;font-size:1.6rem">${resultado.totalGaragemPE}</strong>
-        <span style="font-size:0.8rem;opacity:0.75">veículos em PE</span>
+        <strong style="display:block;font-size:1.6rem">${resultado.totalLista}</strong>
+        <span style="font-size:0.8rem;opacity:0.75">veículos na lista</span>
       </div>
       <div style="padding:14px;border-radius:10px;background:rgba(59,130,246,0.10);border:1px solid rgba(59,130,246,0.25)">
         <strong style="display:block;font-size:1.6rem">${resultado.totalChamados}</strong>
         <span style="font-size:0.8rem;opacity:0.75">chamados lidos</span>
       </div>
       <div style="padding:14px;border-radius:10px;background:rgba(34,197,94,0.14);border:1px solid rgba(34,197,94,0.35)">
-        <strong style="display:block;font-size:1.6rem">${resultado.chamadosPE.length}</strong>
-        <span style="font-size:0.8rem;opacity:0.75">em PE + aberto</span>
+        <strong style="display:block;font-size:1.6rem">${resultado.chamadosAbertos.length}</strong>
+        <span style="font-size:0.8rem;opacity:0.75">com chamado aberto</span>
       </div>
     </div>
   `;
   box.appendChild(resumo);
 
-  if (!resultado.chamadosPE.length) {
+  if (!resultado.chamadosAbertos.length) {
     const vazio = document.createElement('div');
     vazio.className = 'input-card';
-    vazio.innerHTML = '<p style="text-align:center;padding:22px;opacity:0.7">Nenhum veículo em PE com chamado em aberto.</p>';
+    vazio.innerHTML = '<p style="text-align:center;padding:22px;opacity:0.7">Nenhum veículo da lista possui chamado em aberto.</p>';
     box.appendChild(vazio);
     return;
   }
@@ -332,7 +295,7 @@ function renderResultadoGaragem(resultado) {
       <span class="step">▦</span>
       <div class="input-titles">
         <h2>Resultado</h2>
-        <p>${resultado.chamadosPE.length} chamado(s)</p>
+        <p>${resultado.chamadosAbertos.length} chamado(s)</p>
       </div>
     </div>
   `;
@@ -358,7 +321,7 @@ function renderResultadoGaragem(resultado) {
         </tr>
       </thead>
       <tbody>
-        ${resultado.chamadosPE.map(c => `
+        ${resultado.chamadosAbertos.map(c => `
           <tr>
             <td>${escapeHtml(c.veiculo)}</td>
             <td>${escapeHtml(c.os || 'S/N')}</td>
@@ -376,7 +339,7 @@ function renderResultadoGaragem(resultado) {
 
 function baixarPDFGaragem() {
   const resultado = window._garagemUltimoResultado;
-  if (!resultado || !resultado.chamadosPE.length) {
+  if (!resultado || !resultado.chamadosAbertos.length) {
     alert('Nada para gerar PDF.');
     return;
   }
@@ -393,7 +356,7 @@ function baixarPDFGaragem() {
   doc.setFontSize(10);
   doc.text(`Gerado em ${new Date().toLocaleString('pt-BR')}`, 14, 22);
 
-  const body = resultado.chamadosPE.map(c => [
+  const body = resultado.chamadosAbertos.map(c => [
     c.veiculo,
     c.os || 'S/N',
     c.equipamento,
