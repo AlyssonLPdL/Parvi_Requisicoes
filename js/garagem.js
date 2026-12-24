@@ -85,7 +85,6 @@ function parseChamadosGaragem(texto) {
   let idxVeiculo = 1;
   let idxOS = 2;
   let idxEquip = 4;
-  let idxCodDesc = 5;
   let idxDesc = 6;
   let idxSituacao = 20;
   let idxStatus = 19;
@@ -100,7 +99,6 @@ function parseChamadosGaragem(texto) {
       veiculo: acharIndiceColuna(header, ['veiculo']),
       os: acharIndiceColuna(header, ['o. s', 'o.s', 'ordem']),
       equip: acharIndiceColuna(header, ['equipamento']),
-      codDesc: acharIndiceColuna(header, ['cod. descri', 'cod descri']),
       desc: acharIndiceColuna(header, ['descricao']),
       situacao: acharIndiceColuna(header, ['situa']),
       status: acharIndiceColuna(header, ['status']),
@@ -111,9 +109,7 @@ function parseChamadosGaragem(texto) {
     if (map.veiculo !== -1) idxVeiculo = map.veiculo;
     if (map.os !== -1) idxOS = map.os;
     if (map.equip !== -1) idxEquip = map.equip;
-    if (map.codDesc !== -1) idxCodDesc = map.codDesc;
     if (map.desc !== -1) idxDesc = map.desc;
-    else idxDesc = idxCodDesc + 1;
     if (map.situacao !== -1) idxSituacao = map.situacao;
     if (map.status !== -1) idxStatus = map.status;
     if (map.dataResol !== -1) idxDataResol = map.dataResol;
@@ -132,7 +128,6 @@ function parseChamadosGaragem(texto) {
       veiculo,
       os: String(cols[idxOS] || '').trim(),
       equipamento: String(cols[idxEquip] || '').trim(),
-      codDescricao: String(cols[idxCodDesc] || '').trim(),
       descricao: String(cols[idxDesc] || '').trim(),
       situacao: String(cols[idxSituacao] || '').trim(),
       status: String(cols[idxStatus] || '').trim(),
@@ -153,11 +148,6 @@ function isChamadoAberto(chamado) {
   return true;
 }
 
-function isChamadoCamera(chamado) {
-  const eq = normalizarTexto(chamado.equipamento);
-  return eq.includes('camera');
-}
-
 function processarGaragem() {
   const textoVeic = document.getElementById('garagem-veiculos')?.value || '';
   const textoCham = document.getElementById('garagem-chamados')?.value || '';
@@ -168,9 +158,9 @@ function processarGaragem() {
   const veiculosPE = veiculos.filter(v => isLocalizacaoPE(v.localizacao));
   const numerosPE = new Set(veiculosPE.map(v => v.veiculo));
 
+  // Todos os chamados abertos de veículos que estão em PE (sem filtro de equipamento)
   const chamadosPE = chamados.filter(c =>
     numerosPE.has(c.veiculo) &&
-    isChamadoCamera(c) &&
     isChamadoAberto(c)
   );
 
@@ -205,7 +195,7 @@ function renderResultadoGaragem(resultado) {
       <span class="step">Σ</span>
       <div class="input-titles">
         <h2>Resumo</h2>
-        <p>Veículos em PE com chamado de câmera em aberto</p>
+        <p>Veículos em PE com chamado em aberto</p>
       </div>
     </div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:14px">
@@ -223,7 +213,7 @@ function renderResultadoGaragem(resultado) {
       </div>
       <div style="padding:14px;border-radius:10px;background:rgba(34,197,94,0.14);border:1px solid rgba(34,197,94,0.35)">
         <strong style="display:block;font-size:1.6rem">${resultado.chamadosPE.length}</strong>
-        <span style="font-size:0.8rem;opacity:0.75">em PE + câmera + aberto</span>
+        <span style="font-size:0.8rem;opacity:0.75">em PE + aberto</span>
       </div>
     </div>
   `;
@@ -232,7 +222,7 @@ function renderResultadoGaragem(resultado) {
   if (!resultado.chamadosPE.length) {
     const vazio = document.createElement('div');
     vazio.className = 'input-card';
-    vazio.innerHTML = '<p style="text-align:center;padding:22px;opacity:0.7">Nenhum veículo em PE com chamado de câmera em aberto.</p>';
+    vazio.innerHTML = '<p style="text-align:center;padding:22px;opacity:0.7">Nenhum veículo em PE com chamado em aberto.</p>';
     box.appendChild(vazio);
     return;
   }
@@ -268,7 +258,6 @@ function renderResultadoGaragem(resultado) {
           <th>Veículo</th>
           <th>O.S.</th>
           <th>Equipamento</th>
-          <th>Cód.</th>
           <th>Descrição</th>
           <th>Tempo até resolução</th>
         </tr>
@@ -279,7 +268,6 @@ function renderResultadoGaragem(resultado) {
             <td>${escapeHtml(c.veiculo)}</td>
             <td>${escapeHtml(c.os || 'S/N')}</td>
             <td>${escapeHtml(c.equipamento)}</td>
-            <td>${escapeHtml(c.codDescricao)}</td>
             <td>${escapeHtml(c.descricao)}</td>
             <td>${escapeHtml(c.dias || 'Em aberto')}</td>
           </tr>
@@ -306,7 +294,7 @@ function baixarPDFGaragem() {
   const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
 
   doc.setFontSize(16);
-  doc.text('Garagem PE — Chamados de câmera em aberto', 14, 15);
+  doc.text('Garagem PE — Chamados em aberto', 14, 15);
   doc.setFontSize(10);
   doc.text(`Gerado em ${new Date().toLocaleString('pt-BR')}`, 14, 22);
 
@@ -314,24 +302,22 @@ function baixarPDFGaragem() {
     c.veiculo,
     c.os || 'S/N',
     c.equipamento,
-    c.codDescricao,
     c.descricao,
     c.dias || 'Em aberto'
   ]);
 
   doc.autoTable({
     startY: 28,
-    head: [['Veículo', 'O.S.', 'Equipamento', 'Cód.', 'Descrição', 'Tempo até resolução']],
+    head: [['Veículo', 'O.S.', 'Equipamento', 'Descrição', 'Tempo até resolução']],
     body,
     styles: { fontSize: 8, cellPadding: 2, overflow: 'linebreak' },
     headStyles: { fillColor: [59, 130, 246], textColor: 255 },
     columnStyles: {
       0: { cellWidth: 22 },
       1: { cellWidth: 24 },
-      2: { cellWidth: 26 },
-      3: { cellWidth: 14 },
-      4: { cellWidth: 'auto' },
-      5: { cellWidth: 32 }
+      2: { cellWidth: 28 },
+      3: { cellWidth: 'auto' },
+      4: { cellWidth: 34 }
     }
   });
 
