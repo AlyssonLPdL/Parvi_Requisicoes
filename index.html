@@ -9,8 +9,11 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="manifest" href="site.webmanifest">
   <link rel="stylesheet" href="css/estilo.css">
-  <!-- Tesseract.js para OCR no navegador -->
+    <!-- Tesseract.js para OCR no navegador -->
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <!-- jsPDF + AutoTable para exportação em PDF -->
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
 </head>
 <body>
   <div class="app">
@@ -74,6 +77,13 @@
         <button class="tab" data-tab="ocr" role="tab">
           <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></svg>
           <span>OCR Chamados</span>
+        </button>
+        <button class="tab" data-tab="garagem" role="tab">
+          <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+            <polyline points="9 22 9 12 15 12 15 22"/>
+          </svg>
+          <span>Garagem PE</span>
         </button>
         <button class="tab" data-tab="consultas" role="tab">
           <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
@@ -306,6 +316,65 @@
         </div>
       </section>
 
+            <!-- GARAGEM PE -->
+      <section id="painel-garagem" class="painel" hidden>
+        <div class="page-hero">
+          <div class="page-header-text">
+            <span class="eyebrow">Veículos parados com chamado aberto</span>
+            <h1>Garagem PE</h1>
+            <p>Cruza a lista do rastreador com os chamados abertos e devolve apenas os veículos de PE com chamado de câmera em aberto.</p>
+          </div>
+          <div class="page-header-meta">
+            <span class="pill pill-info">Validação</span>
+          </div>
+        </div>
+
+        <div class="workflow-layout">
+          <aside class="process-rail" aria-label="Etapas do processamento Garagem PE">
+            <span class="rail-title">Fluxo Garagem</span>
+            <ol class="rail-steps">
+              <li><span>01</span><div><strong>Importar veículos</strong><small>Lista do rastreador com localização</small></div></li>
+              <li><span>02</span><div><strong>Importar chamados</strong><small>Chamados abertos do sistema</small></div></li>
+              <li><span>03</span><div><strong>Processar</strong><small>Filtra PE + câmera + aberto</small></div></li>
+              <li><span>04</span><div><strong>Baixar PDF</strong><small>Veículo, O.S., equipamento, descrição</small></div></li>
+            </ol>
+            <p class="rail-note">Só entram veículos cuja localização contenha <strong>Avenida Recife</strong> e <strong>Ibura</strong>.</p>
+          </aside>
+
+          <div class="workflow-main">
+            <div class="input-grid">
+              <div class="input-card source-card">
+                <div class="input-head">
+                  <span class="step">01</span>
+                  <div class="input-titles"><h2>Veículos na garagem</h2><p>Lista do rastreador (Agrupamento · Localização · …)</p></div>
+                  <span class="source-tag">Garagem</span>
+                </div>
+                <textarea id="garagem-veiculos" rows="10" spellcheck="false" placeholder="Cole aqui a planilha do rastreador..."></textarea>
+              </div>
+              <div class="input-card source-card">
+                <div class="input-head">
+                  <span class="step">02</span>
+                  <div class="input-titles"><h2>Chamados abertos</h2><p>Lista de chamados (Data · Veículo · O.S. · Equipamento · …)</p></div>
+                  <span class="source-tag">Chamados</span>
+                </div>
+                <textarea id="garagem-chamados" rows="10" spellcheck="false" placeholder="Cole aqui os chamados abertos..."></textarea>
+              </div>
+            </div>
+            <div class="action-bar command-bar">
+              <div class="command-copy">
+                <strong>Pronto para analisar?</strong>
+                <span>Confira as duas fontes e execute o cruzamento.</span>
+              </div>
+              <div class="command-actions">
+                <button class="btn" type="button" onclick="limparCamposGaragem()">Limpar campos</button>
+                <button id="btn-processar-garagem" class="btn-primario">Processar <span aria-hidden="true">→</span></button>
+              </div>
+            </div>
+            <div id="result-garagem" class="resultado"></div>
+          </div>
+        </div>
+      </section>
+
       <!-- INSUMOS -->
       <section id="painel-insumos" class="painel" hidden>
         <div class="page-hero">
@@ -518,6 +587,7 @@
   <script src="js/relatorio.js"></script>
   <script src="js/saida.js"></script>
   <script src="js/ocr.js"></script>
+  <script src="js/garagem.js"></script>
   <script src="js/consultas.js"></script>
   <script src="js/checklist.js"></script>
   <script src="js/dashboard.js"></script>
